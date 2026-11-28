@@ -1,0 +1,61 @@
+{
+ "run": "baseline",
+ "split": "dev",
+ "model": "Qwen/Qwen3-0.6B",
+ "adapter": null,
+ "dtype": "float16",
+ "rows": 4066,
+ "limited": false,
+ "all_rows": {
+  "ar-SA": {
+   "rows": 2033,
+   "valid_rate": 0.06738809640924742,
+   "exact_match": 0.0054107230693556324,
+   "intent_accuracy": 0.02852926709296606,
+   "intent_macro_f1": 0.04099626025388549,
+   "slot_f1": 0.012369172216936251
+  },
+  "en-US": {
+   "rows": 2033,
+   "valid_rate": 0.1396950319724545,
+   "exact_match": 0.03443187407771766,
+   "intent_accuracy": 0.09099852434825381,
+   "intent_macro_f1": 0.1365099653123685,
+   "slot_f1": 0.0219256434699714
+  },
+  "overall": {
+   "rows": 4066,
+   "valid_rate": 0.10354156419085096,
+   "exact_match": 0.019921298573536646,
+   "intent_accuracy": 0.05976389572060994,
+   "intent_macro_f1": 0.09562826253904516,
+   "slot_f1": 0.017142857142857144
+  }
+ },
+ "without_flagged": {
+  "ar-SA": {
+   "rows": 1757,
+   "valid_rate": 0.06317586795674444,
+   "exact_match": 0.005691519635742743,
+   "intent_accuracy": 0.028457598178713718,
+   "intent_macro_f1": 0.038534463135893454,
+   "slot_f1": 0.00922722029988466
+  },
+  "en-US": {
+   "rows": 2033,
+   "valid_rate": 0.1396950319724545,
+   "exact_match": 0.03443187407771766,
+   "intent_accuracy": 0.09099852434825381,
+   "intent_macro_f1": 0.1365099653123685,
+   "slot_f1": 0.0219256434699714
+  },
+  "overall": {
+   "rows": 3790,
+   "valid_rate": 0.10422163588390501,
+   "exact_match": 0.021108179419525065,
+   "intent_accuracy": 0.06200527704485488,
+   "intent_macro_f1": 0.09783625609608672,
+   "slot_f1": 0.016179540709812108
+  }
+ }
+}

@@ -11,6 +11,7 @@
 - Teacher labeling with answer checks and resume, plus teacher scoring.
 - Teacher tagging rules and a second dev set to confirm them.
 - Student evaluation, Kaggle bundle and the baseline notebook.
+- Baseline results for the untrained student on the dev split.
 
 ### Fixed
 

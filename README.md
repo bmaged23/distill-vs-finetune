@@ -7,8 +7,8 @@ This project trains one small model both ways on English and Arabic
 voice-assistant commands, compares the results on the same test set, and
 publishes the better model to Hugging Face.
 
-> **Status:** data cleaned and preprocessed. No model has been trained or run
-> yet, so there are no results. Items marked *proposed* are not final.
+> **Status:** teacher checked and untrained baseline measured. No model has
+> been trained yet. Items marked *proposed* are not final.
 
 ## Contents
 
@@ -87,13 +87,13 @@ flowchart LR
 | Teacher scoring | `scripts/score_teacher.py` | Compares with human labels, measures tokens | Done |
 | Scores | `scripts/scoring.py` | Metrics shared with the evaluation | Done |
 | Training | `scripts/train.py` | LoRA training of the student | Planned |
-| Evaluation | `scripts/evaluate.py` | Scores every student run the same way | Written, not run on a GPU |
+| Evaluation | `scripts/evaluate.py` | Scores every student run the same way | Done |
 | Kaggle bundle | `scripts/make_kaggle_bundle.py` | Packs code and data for upload | Done |
 | Model publishing | `scripts/publish_model.py` | Uploads the chosen model and its model card | Planned |
 | Notebooks | `notebooks/` | Run training and evaluation on Kaggle | Baseline written |
 | Tests | `tests/` | Checks the code on small made-up examples | Data and teacher code |
 | Automation | `.github/workflows/` | CI and releases | CI done; releases planned |
-| Results | `results/` | Reports, metrics and charts | Data results only |
+| Results | `results/` | Reports, metrics and charts | Data, teacher check, baseline |
 | Research notes | `docs/task-research.md` | Why tasks were compared | Done |
 
 ## Models
@@ -246,7 +246,21 @@ share.
   also compared with it on those same rows.
 - Always guessing the most common intent scores 7.0% intent accuracy.
 
-### Results
+### Baseline on dev (measured 2026-11-28)
+
+Untrained `Qwen/Qwen3-0.6B` on a Kaggle T4, 4,066 dev rows
+(`results/baseline_dev.json`). The run took about 30 minutes.
+
+| Language | Usable answers | Full answer correct | Intent correct | Intent macro-F1 | Slot F1 |
+|---|---|---|---|---|---|
+| English | 14.0% | 3.4% | 9.1% | 0.137 | 0.022 |
+| Arabic | 6.7% | 0.5% | 2.9% | 0.041 | 0.012 |
+| Both | 10.4% | 2.0% | 6.0% | 0.096 | 0.017 |
+
+An answer is usable only if it has the right JSON shape, known intent and slot
+names, and slot values found in the sentence. Unusable answers count as wrong.
+
+### Test results
 
 Not measured yet.
 
@@ -385,8 +399,8 @@ Hugging Face Spaces is another option.
 | M2 | Preprocessing | Prompts, targets and subsets are built and tested | Done |
 | M3 | Repository and CI | GitHub repository exists and CI passes | Done |
 | M4 | Teacher check | 100 sentences scored and prompt fixed | Done |
-| M5 | Baseline | Untrained student scored on dev | In progress |
-| M6 | **Fine-tuning** | B and E trained with human labels, 3 seeds each | Planned |
+| M5 | Baseline | Untrained student scored on dev | Done |
+| M6 | **Fine-tuning** | B and E trained with human labels, 3 seeds each | Next |
 | M7 | Teacher labeling | Labels for C and D saved and checked | Planned |
 | M8 | **Distillation** | C and D trained with teacher labels, 3 seeds each | Planned |
 | M9 | **Comparison** | Fine-tuning vs distillation: results table, charts and error analysis | Planned |
