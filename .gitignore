@@ -5,6 +5,7 @@ data/*
 !data/.gitkeep
 models/
 checkpoints/
+dist/
 .ruff_cache/
 .pytest_cache/
 .claude/

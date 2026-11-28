@@ -87,9 +87,10 @@ flowchart LR
 | Teacher scoring | `scripts/score_teacher.py` | Compares with human labels, measures tokens | Done |
 | Scores | `scripts/scoring.py` | Metrics shared with the evaluation | Done |
 | Training | `scripts/train.py` | LoRA training of the student | Planned |
-| Evaluation | `scripts/evaluate.py` | Scores every run the same way | Planned |
+| Evaluation | `scripts/evaluate.py` | Scores every student run the same way | Written, not run on a GPU |
+| Kaggle bundle | `scripts/make_kaggle_bundle.py` | Packs code and data for upload | Done |
 | Model publishing | `scripts/publish_model.py` | Uploads the chosen model and its model card | Planned |
-| Notebooks | `notebooks/` | Run training and evaluation on Kaggle | Planned |
+| Notebooks | `notebooks/` | Run training and evaluation on Kaggle | Baseline written |
 | Tests | `tests/` | Checks the code on small made-up examples | Data and teacher code |
 | Automation | `.github/workflows/` | CI and releases | CI done; releases planned |
 | Results | `results/` | Reports, metrics and charts | Data results only |
@@ -280,6 +281,16 @@ Not measured yet.
 At first, notebooks are uploaded by hand. The teacher key (`GROQ_API_KEY`)
 stays in the local `.env`.
 
+### Baseline run
+
+1. Build the bundle: `python3 scripts/make_kaggle_bundle.py`. It packs only the
+   listed scripts and data into `dist/kaggle_bundle.zip`.
+2. On Kaggle, create a **private** dataset from that zip.
+3. Import `notebooks/01_baseline.ipynb`, add the dataset, choose **GPU T4 x2**,
+   turn Internet on and run all cells.
+4. Download `baseline_dev.json` and `baseline_dev_predictions.jsonl` into
+   `results/` and `data/predictions/`.
+
 ### Time estimate for teacher labels
 
 Measured on 2026-11-28 with the final rules and 10 sentences per request: about
@@ -374,7 +385,7 @@ Hugging Face Spaces is another option.
 | M2 | Preprocessing | Prompts, targets and subsets are built and tested | Done |
 | M3 | Repository and CI | GitHub repository exists and CI passes | Done |
 | M4 | Teacher check | 100 sentences scored and prompt fixed | Done |
-| M5 | Baseline | Untrained student scored on dev | Planned |
+| M5 | Baseline | Untrained student scored on dev | In progress |
 | M6 | **Fine-tuning** | B and E trained with human labels, 3 seeds each | Planned |
 | M7 | Teacher labeling | Labels for C and D saved and checked | Planned |
 | M8 | **Distillation** | C and D trained with teacher labels, 3 seeds each | Planned |

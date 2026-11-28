@@ -1,0 +1,42 @@
+"""Pack the code and formatted data into one zip, to upload as a private Kaggle dataset.
+
+    python3 scripts/make_kaggle_bundle.py [--data data/formatted] [--out dist/kaggle_bundle.zip]
+
+Only the files listed here are packed, so keys such as .env can never be included.
+"""
+
+import argparse
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ["encoding.py", "evaluate.py", "scoring.py", "teacher.py"]
+DATA = ["labels.json", "dev.jsonl", "test.jsonl", "core_train.jsonl", "all_train.jsonl"]
+
+
+def bundle(data_dir, out_path, root=ROOT):
+    files = [(root / "scripts" / name, f"scripts/{name}") for name in SCRIPTS]
+    files += [(Path(data_dir) / name, f"data/{name}") for name in DATA]
+    missing = [str(source) for source, _ in files if not source.is_file()]
+    if missing:
+        raise SystemExit(f"missing files: {', '.join(missing)}")
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as archive:
+        for source, name in files:
+            archive.write(source, name)
+    return [name for _, name in files]
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--data", default=ROOT / "data" / "formatted")
+    parser.add_argument("--out", default=ROOT / "dist" / "kaggle_bundle.zip")
+    args = parser.parse_args(argv)
+    names = bundle(args.data, args.out)
+    size = Path(args.out).stat().st_size / 1e6
+    print(f"{args.out}: {len(names)} files, {size:.1f} MB")
+
+
+if __name__ == "__main__":
+    main()
