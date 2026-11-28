@@ -7,11 +7,11 @@ def encode(example, tokenizer):
     """Prompt tokens are masked, so the model is graded only on its answer."""
     system, user, answer = example["messages"]
     prompt = tokenizer.apply_chat_template(
-        [system, user], tokenize=False, add_generation_prompt=True, enable_thinking=False)
+        [system, user], tokenize=False, add_generation_prompt=True, enable_thinking=False
+    )
     prompt_ids = tokenizer(prompt, add_special_tokens=False)["input_ids"]
     answer_ids = tokenizer(answer["content"] + "<|im_end|>", add_special_tokens=False)["input_ids"]
-    return {"input_ids": prompt_ids + answer_ids,
-            "labels": [IGNORE] * len(prompt_ids) + answer_ids}
+    return {"input_ids": prompt_ids + answer_ids, "labels": [IGNORE] * len(prompt_ids) + answer_ids}
 
 
 def pad_batch(items, pad_id):

@@ -2,7 +2,10 @@
 
 Usage: python3 -I scripts/build_data_report.py DATA_DIR STATS_JSON OUT_HTML
 """
-import json, random, sys
+
+import json
+import random
+import sys
 from pathlib import Path
 
 TEMPLATE = r"""<!doctype html>
@@ -118,10 +121,15 @@ def main(data_dir, stats_path, out_path):
     data = json.loads(Path(stats_path).read_text(encoding="utf-8"))
     en, ar = (read(Path(data_dir) / f"{loc}.jsonl") for loc in ("en-US", "ar-SA"))
     rng = random.Random(42)
-    flagged = [i for i, r in ar.items() if r["partition"] == "test"
-               and sum(j["intent_score"] == 0 for j in r.get("judgments", [])) >= 2]
-    data["bad"] = [{"intent": ar[i]["intent"], "ar": ar[i]["utt"], "en": en[i]["utt"]}
-                   for i in rng.sample(flagged, min(10, len(flagged)))]
+    flagged = [
+        i
+        for i, r in ar.items()
+        if r["partition"] == "test" and sum(j["intent_score"] == 0 for j in r.get("judgments", [])) >= 2
+    ]
+    data["bad"] = [
+        {"intent": ar[i]["intent"], "ar": ar[i]["utt"], "en": en[i]["utt"]}
+        for i in rng.sample(flagged, min(10, len(flagged)))
+    ]
     data["shuffled"] = rng.sample(range(len(data["samples"])), len(data["samples"]))
     # Escape "<" so dataset text can never close the script tag.
     blob = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")

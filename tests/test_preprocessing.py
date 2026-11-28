@@ -1,4 +1,5 @@
 """Tests on made-up rows; no dataset, model or network needed."""
+
 import json
 import random
 import sys
@@ -13,9 +14,14 @@ import format_examples as fx  # noqa: E402
 
 
 def row(i, intent="alarm_set", locale="en-US", utt="wake me at nine", slots=None, flags=None):
-    return {"id": str(i), "locale": locale, "intent": intent, "utt": utt,
-            "slots": [{"name": "time", "value": "nine"}] if slots is None else slots,
-            "flags": flags or []}
+    return {
+        "id": str(i),
+        "locale": locale,
+        "intent": intent,
+        "utt": utt,
+        "slots": [{"name": "time", "value": "nine"}] if slots is None else slots,
+        "flags": flags or [],
+    }
 
 
 class FakeTokenizer:
@@ -50,8 +56,10 @@ class FormatTests(unittest.TestCase):
         def split(start, n, locale):
             return [row(i, ["a", "b"][i % 2], locale) for i in range(start, start + n)]
 
-        data = {loc: {"train": split(0, 5000, loc), "dev": split(5000, 200, loc),
-                      "test": split(6000, 700, loc)} for loc in fx.LOCALES}
+        data = {
+            loc: {"train": split(0, 5000, loc), "dev": split(5000, 200, loc), "test": split(6000, 700, loc)}
+            for loc in fx.LOCALES
+        }
         labels, sets = fx.build(data)
         fx.check(labels, sets)
         self.assertEqual(len(sets["core_train"]), 4000)
@@ -69,13 +77,14 @@ class EncodingTests(unittest.TestCase):
     def test_only_answer_is_graded(self):
         item = fx.example(row(1), "SYS")
         out = encoding.encode(item, FakeTokenizer())
-        graded = [i for i, label in zip(out["input_ids"], out["labels"]) if label != encoding.IGNORE]
+        graded = [i for i, label in zip(out["input_ids"], out["labels"], strict=True) if label != encoding.IGNORE]
         self.assertEqual("".join(map(chr, graded)), item["messages"][2]["content"] + "$")
         self.assertEqual(len(out["input_ids"]), len(out["labels"]))
 
     def test_padding(self):
-        batch = encoding.pad_batch([{"input_ids": [1], "labels": [1]},
-                                    {"input_ids": [2, 3], "labels": [-100, 3]}], pad_id=0)
+        batch = encoding.pad_batch(
+            [{"input_ids": [1], "labels": [1]}, {"input_ids": [2, 3], "labels": [-100, 3]}], pad_id=0
+        )
         self.assertEqual(batch["input_ids"], [[1, 0], [2, 3]])
         self.assertEqual(batch["labels"], [[1, -100], [-100, 3]])
         self.assertEqual(batch["attention_mask"], [[1, 0], [1, 1]])

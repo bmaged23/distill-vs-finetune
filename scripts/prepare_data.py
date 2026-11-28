@@ -4,7 +4,11 @@ Usage: python3 -I scripts/prepare_data.py RAW_DIR OUT_DIR SUMMARY_JSON
 
 Train rows are filtered. Dev and test rows are all kept and only flagged.
 """
-import json, re, sys, unicodedata
+
+import json
+import re
+import sys
+import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -59,13 +63,19 @@ def prepare(raw):
         if r["worker_id"] in unreliable:
             r["flags"].append("unreliable_translator")
         annot = clean_text(r["annot_utt"])
-        rows.append({
-            "id": r["id"], "locale": r["locale"], "split": r["partition"],
-            "utt": clean_text(r["utt"]), "annot_utt": annot,
-            "scenario": r["scenario"], "intent": r["intent"],
-            "slots": [{"name": n, "value": v} for n, v in SLOT.findall(annot)],
-            "flags": r["flags"],
-        })
+        rows.append(
+            {
+                "id": r["id"],
+                "locale": r["locale"],
+                "split": r["partition"],
+                "utt": clean_text(r["utt"]),
+                "annot_utt": annot,
+                "scenario": r["scenario"],
+                "intent": r["intent"],
+                "slots": [{"name": n, "value": v} for n, v in SLOT.findall(annot)],
+                "flags": r["flags"],
+            }
+        )
 
     out = {s: [r for r in rows if r["split"] == s] for s in SPLITS}
     removed = []
@@ -80,7 +90,7 @@ def prepare(raw):
         out["train"] = keep
 
     for flag in ["unreliable_translator", "intent_rejected", "wrong_language"]:
-        drop(flag, lambda r: flag in r["flags"])
+        drop(flag, lambda r, flag=flag: flag in r["flags"])
     held_out = {match_key(r["utt"]) for s in ("dev", "test") for r in out[s]}
     drop("in_dev_or_test", lambda r: match_key(r["utt"]) in held_out)
     intents = defaultdict(set)
@@ -128,8 +138,9 @@ def main(raw_dir, out_dir, summary_path):
         assert len(out["train"]) + len(removed) == before["train"], "train rows lost"
         assert all(len(out[s]) == before[s] for s in ("dev", "test")), "held-out rows lost"
         everything = [r for s in SPLITS for r in out[s]]
-        assert all(r["utt"] and clean_text(SLOT.sub(lambda m: m.group(2), r["annot_utt"])) == r["utt"]
-                   for r in everything), "annotation no longer matches sentence"
+        assert all(
+            r["utt"] and clean_text(SLOT.sub(lambda m: m.group(2), r["annot_utt"])) == r["utt"] for r in everything
+        ), "annotation no longer matches sentence"
         assert all(s["value"] and s["value"] in r["utt"] for r in everything for s in r["slots"]), "bad slot value"
 
         summary[locale] = {
@@ -140,7 +151,9 @@ def main(raw_dir, out_dir, summary_path):
             "removed_from_train": dict(Counter(r["reason"] for r in removed)),
             "flagged": {s: sum(bool(r["flags"]) for r in out[s]) for s in ("dev", "test")},
             "train_intents": len({r["intent"] for r in out["train"]}),
-            "smallest_train_intents": sorted(Counter(r["intent"] for r in out["train"]).items(), key=lambda x: x[1])[:6],
+            "smallest_train_intents": sorted(Counter(r["intent"] for r in out["train"]).items(), key=lambda x: x[1])[
+                :6
+            ],
         }
     Path(summary_path).write_text(json.dumps(summary, indent=1), encoding="utf-8")
     print(json.dumps(summary, indent=1))

@@ -1,5 +1,10 @@
 """Compute statistics and samples for MASSIVE en-US and ar-SA."""
-import json, random, re, statistics, sys
+
+import json
+import random
+import re
+import statistics
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -40,8 +45,12 @@ def analyze(rows):
         "intents": len({r["intent"] for r in rows}),
         "scenarios": len({r["scenario"] for r in rows}),
         "slot_types": len({n for r in rows for n, _ in r["slots"]}),
-        "words": {"mean": statistics.mean(words), "median": statistics.median(words),
-                  "p95": pct(words, .95), "max": max(words)},
+        "words": {
+            "mean": statistics.mean(words),
+            "median": statistics.median(words),
+            "p95": pct(words, 0.95),
+            "max": max(words),
+        },
         "word_hist": dict(sorted(Counter(min(w, 16) for w in words).items())),
         "slots_per": dict(sorted(Counter(min(len(r["slots"]), 5) for r in rows).items())),
         "intent_counts": {s: dict(Counter(r["intent"] for r in by[s])) for s in SPLITS},
@@ -59,9 +68,15 @@ def analyze(rows):
         q = {}
         for field in ["intent_score", "slots_score", "grammar_score", "spelling_score", "language_identification"]:
             q[field] = dict(Counter(str(j.get(field)) for r in judged for j in r["judgments"]))
-        bad = {s: sum(sum(j.get("intent_score") == 0 for j in r.get("judgments", [])) >= 2 for r in by[s]) for s in SPLITS}
-        out["quality"] = {"judged_rows": len(judged), "scores": q, "majority_intent_mismatch": bad,
-                          "slot_method": dict(Counter(m["method"] for r in rows for m in r.get("slot_method", [])))}
+        bad = {
+            s: sum(sum(j.get("intent_score") == 0 for j in r.get("judgments", [])) >= 2 for r in by[s]) for s in SPLITS
+        }
+        out["quality"] = {
+            "judged_rows": len(judged),
+            "scores": q,
+            "majority_intent_mismatch": bad,
+            "slot_method": dict(Counter(m["method"] for r in rows for m in r.get("slot_method", []))),
+        }
     return out
 
 
@@ -74,7 +89,9 @@ def main(data_dir, out_path):
         "shared_ids": len(shared),
         "same_intent": sum(en[i]["intent"] == ar[i]["intent"] for i in shared),
         "same_split": sum(en[i]["partition"] == ar[i]["partition"] for i in shared),
-        "same_slot_set": sum(Counter(n for n, _ in en[i]["slots"]) == Counter(n for n, _ in ar[i]["slots"]) for i in shared),
+        "same_slot_set": sum(
+            Counter(n for n, _ in en[i]["slots"]) == Counter(n for n, _ in ar[i]["slots"]) for i in shared
+        ),
     }
     rng = random.Random(42)
     pool = defaultdict(list)
@@ -84,10 +101,25 @@ def main(data_dir, out_path):
     samples = []
     for intent in sorted(pool):
         for i in rng.sample(pool[intent], min(8, len(pool[intent]))):
-            samples.append({"id": i, "intent": intent, "scenario": en[i]["scenario"],
-                            **{loc[:2]: {"utt": d[i]["utt"], "annot": d[i]["annot_utt"], "intent": d[i]["intent"],
-                                         "slots": d[i]["slots"]} for loc, d in zip(LOCALES, (en, ar))}})
-    Path(out_path).write_text(json.dumps({"stats": stats, "samples": samples}, ensure_ascii=False, indent=1), encoding="utf-8")
+            samples.append(
+                {
+                    "id": i,
+                    "intent": intent,
+                    "scenario": en[i]["scenario"],
+                    **{
+                        loc[:2]: {
+                            "utt": d[i]["utt"],
+                            "annot": d[i]["annot_utt"],
+                            "intent": d[i]["intent"],
+                            "slots": d[i]["slots"],
+                        }
+                        for loc, d in zip(LOCALES, (en, ar), strict=True)
+                    },
+                }
+            )
+    Path(out_path).write_text(
+        json.dumps({"stats": stats, "samples": samples}, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
 
 
 if __name__ == "__main__":

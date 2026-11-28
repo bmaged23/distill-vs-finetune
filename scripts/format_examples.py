@@ -2,6 +2,7 @@
 
 Usage: python3 format_examples.py PROCESSED_DIR OUT_DIR SUMMARY_JSON
 """
+
 import json
 import random
 import sys
@@ -29,14 +30,15 @@ def system_prompt(labels):
 
 
 def target(row):
-    answer = {"intent": row["intent"],
-              "slots": [{"name": s["name"], "value": s["value"]} for s in row["slots"]]}
+    answer = {"intent": row["intent"], "slots": [{"name": s["name"], "value": s["value"]} for s in row["slots"]]}
     return json.dumps(answer, ensure_ascii=False, separators=(",", ":"))
 
 
 def example(row, prompt):
     return {
-        "id": row["id"], "locale": row["locale"], "flags": row["flags"],
+        "id": row["id"],
+        "locale": row["locale"],
+        "flags": row["flags"],
         "messages": [
             {"role": "system", "content": prompt},
             {"role": "user", "content": row["utt"]},
@@ -71,7 +73,7 @@ def build(data):
     rng = random.Random(SEED)
     names = ["core_train", "extra_train", "all_train", "dev", "test", "teacher_check", "teacher_test"]
     sets = {name: [] for name in names}
-    for locale, splits in data.items():
+    for splits in data.values():
         train = splits["train"]
         core = balanced(train, CORE_PER_LOCALE, rng)
         used = {r["id"] for r in core}
@@ -116,8 +118,9 @@ def read(path):
 
 
 def main(processed_dir, out_dir, summary_path):
-    data = {loc: {s: read(Path(processed_dir) / loc / f"{s}.jsonl") for s in ["train", "dev", "test"]}
-            for loc in LOCALES}
+    data = {
+        loc: {s: read(Path(processed_dir) / loc / f"{s}.jsonl") for s in ["train", "dev", "test"]} for loc in LOCALES
+    }
     labels, sets = build(data)
     check(labels, sets)
     prompt = system_prompt(labels)
@@ -134,8 +137,8 @@ def main(processed_dir, out_dir, summary_path):
             "rows": len(rows),
             "by_locale": dict(Counter(r["locale"] for r in rows)),
             "intents": len(per_intent),
-            "smallest_intent": min(per_intent.values()),
-            "largest_intent": max(per_intent.values()),
+            "smallest_intent": min(per_intent.values(), default=0),
+            "largest_intent": max(per_intent.values(), default=0),
         }
     Path(summary_path).parent.mkdir(parents=True, exist_ok=True)
     Path(summary_path).write_text(json.dumps(summary, indent=1), encoding="utf-8")

@@ -86,8 +86,8 @@ flowchart LR
 | Evaluation | `scripts/evaluate.py` | Scores every run the same way | Planned |
 | Model publishing | `scripts/publish_model.py` | Uploads the chosen model and its model card | Planned |
 | Notebooks | `notebooks/` | Run training and evaluation on Kaggle | Planned |
-| Tests | `tests/` | Checks the code on small made-up examples | Preprocessing only |
-| Automation | `.github/workflows/` | CI and releases | Planned |
+| Tests | `tests/` | Checks the code on small made-up examples | Data code only |
+| Automation | `.github/workflows/` | CI and releases | CI written; releases planned |
 | Results | `results/` | Reports, metrics and charts | Data results only |
 | Research notes | `docs/task-research.md` | Why tasks were compared | Done |
 
@@ -297,15 +297,15 @@ this choice unless we decide to widen it before testing.
 
 ## CI/CD with GitHub Actions
 
-Planned. Nothing is set up yet. Training runs on Kaggle, **not** in GitHub
-Actions.
+The CI workflow is in `.github/workflows/ci.yml`. It has not run on GitHub yet.
+Releases are planned. Training runs on Kaggle, **not** in GitHub Actions.
 
 ### CI: on every push and pull request
 
 | Check | Purpose |
 |---|---|
 | Lint and format (Ruff) | Keep the code clean |
-| Unit tests (pytest) | Cleaning, formatting, answer checks and scoring |
+| Unit tests (pytest) | Cleaning, formatting and encoding; answer checks and scoring when built |
 | Smoke test | Run the data pipeline on a small made-up sample |
 | Config check | Settings files load and are complete |
 | Secret scan | Stop keys from being committed |
@@ -350,7 +350,7 @@ Hugging Face Spaces is another option.
 | M0 | Plan and choices | Models, dataset, languages and compute are chosen | Done |
 | M1 | Data analysis and cleaning | Report built and cleaning checks pass | Done |
 | M2 | Preprocessing | Prompts, targets and subsets are built and tested | Done |
-| M3 | Repository and CI | GitHub repository exists and CI passes | Next |
+| M3 | Repository and CI | GitHub repository exists and CI passes | In progress |
 | M4 | Teacher check | 100 sentences scored and prompt fixed | Planned |
 | M5 | Baseline | Untrained student scored on dev | Planned |
 | M6 | **Fine-tuning** | B and E trained with human labels, 3 seeds each | Planned |
@@ -381,8 +381,8 @@ will not show that one method is better in general.
 
 ## Getting started
 
-Only the data steps work today. They need Python 3; the token check also needs
-`uv`. Run these from the project folder.
+Only the data steps work today. They need Python 3 and
+[uv](https://docs.astral.sh/uv/). Run these from the project folder.
 
 ```bash
 mkdir -p data/download data/massive results
@@ -398,7 +398,7 @@ python3 -I scripts/prepare_data.py data/massive/1.1/data data/processed results/
 
 # Format examples, test, and check them with the Qwen3 tokenizer
 python3 -I scripts/format_examples.py data/processed data/formatted results/formatting_summary.json
-python3 -B -m unittest discover -s tests
+uv run --no-project --python 3.12 --with pytest==9.2.0 --with pyyaml==6.0.4 python -m pytest -q
 uv run --no-project --python 3.12 --with transformers --with jinja2 \
   python scripts/check_tokens.py data/formatted results/token_report.json
 ```
@@ -428,6 +428,8 @@ tests/      tests
   [paper](https://aclanthology.org/2020.emnlp-main.588/).
 - The reports in `results/` contain dataset samples under the same license, and
   the cleaned data is a modified version of MASSIVE.
-- License for this project's code: not chosen yet (*proposed:* Apache 2.0).
+- This project's code is licensed under [Apache 2.0](LICENSE). See also
+  [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md) and the
+  [changelog](CHANGELOG.md).
 
 Author: Bola Maged
