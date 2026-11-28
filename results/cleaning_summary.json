@@ -1,0 +1,110 @@
+{
+ "en-US": {
+  "text_changed": 0,
+  "unreliable_translators": [],
+  "before": {
+   "train": 11514,
+   "dev": 2033,
+   "test": 2974
+  },
+  "after": {
+   "train": 11407,
+   "dev": 2033,
+   "test": 2974
+  },
+  "removed_from_train": {
+   "in_dev_or_test": 49,
+   "conflicting_intents": 8,
+   "duplicate": 50
+  },
+  "flagged": {
+   "dev": 0,
+   "test": 0
+  },
+  "train_intents": 60,
+  "smallest_train_intents": [
+   [
+    "cooking_query",
+    4
+   ],
+   [
+    "music_dislikeness",
+    14
+   ],
+   [
+    "audio_volume_other",
+    18
+   ],
+   [
+    "iot_hue_lighton",
+    22
+   ],
+   [
+    "general_greet",
+    23
+   ],
+   [
+    "iot_wemo_on",
+    48
+   ]
+  ]
+ },
+ "ar-SA": {
+  "text_changed": 187,
+  "unreliable_translators": [
+   "0",
+   "1",
+   "13",
+   "17"
+  ],
+  "before": {
+   "train": 11514,
+   "dev": 2033,
+   "test": 2974
+  },
+  "after": {
+   "train": 9367,
+   "dev": 2033,
+   "test": 2974
+  },
+  "removed_from_train": {
+   "unreliable_translator": 1539,
+   "intent_rejected": 49,
+   "wrong_language": 10,
+   "in_dev_or_test": 356,
+   "conflicting_intents": 22,
+   "duplicate": 171
+  },
+  "flagged": {
+   "dev": 276,
+   "test": 395
+  },
+  "train_intents": 60,
+  "smallest_train_intents": [
+   [
+    "cooking_query",
+    4
+   ],
+   [
+    "music_dislikeness",
+    9
+   ],
+   [
+    "audio_volume_other",
+    16
+   ],
+   [
+    "iot_hue_lighton",
+    16
+   ],
+   [
+    "general_greet",
+    20
+   ],
+   [
+    "transport_taxi",
+    29
+   ]
+  ]
+ }
+}

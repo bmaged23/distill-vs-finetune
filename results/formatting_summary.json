@@ -1,0 +1,77 @@
+{
+ "seed": 42,
+ "intents": 60,
+ "slot_names": 55,
+ "sets": {
+  "core_train": {
+   "rows": 4000,
+   "by_locale": {
+    "en-US": 2000,
+    "ar-SA": 2000
+   },
+   "intents": 60,
+   "smallest_intent": 8,
+   "largest_intent": 71
+  },
+  "extra_train": {
+   "rows": 4000,
+   "by_locale": {
+    "en-US": 2000,
+    "ar-SA": 2000
+   },
+   "intents": 55,
+   "smallest_intent": 2,
+   "largest_intent": 316
+  },
+  "all_train": {
+   "rows": 20774,
+   "by_locale": {
+    "ar-SA": 9367,
+    "en-US": 11407
+   },
+   "intents": 60,
+   "smallest_intent": 8,
+   "largest_intent": 1428
+  },
+  "dev": {
+   "rows": 4066,
+   "by_locale": {
+    "en-US": 2033,
+    "ar-SA": 2033
+   },
+   "intents": 59,
+   "smallest_intent": 4,
+   "largest_intent": 262
+  },
+  "test": {
+   "rows": 5948,
+   "by_locale": {
+    "en-US": 2974,
+    "ar-SA": 2974
+   },
+   "intents": 59,
+   "smallest_intent": 2,
+   "largest_intent": 418
+  },
+  "teacher_check": {
+   "rows": 100,
+   "by_locale": {
+    "en-US": 50,
+    "ar-SA": 50
+   },
+   "intents": 58,
+   "smallest_intent": 1,
+   "largest_intent": 2
+  },
+  "teacher_test": {
+   "rows": 1000,
+   "by_locale": {
+    "en-US": 500,
+    "ar-SA": 500
+   },
+   "intents": 58,
+   "smallest_intent": 1,
+   "largest_intent": 72
+  }
+ }
+}

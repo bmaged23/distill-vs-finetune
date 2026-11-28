@@ -1,0 +1,54 @@
+{
+ "model_id": "Qwen/Qwen3-0.6B",
+ "sets": {
+  "core_train": {
+   "rows": 4000,
+   "max_tokens": 585,
+   "mean_tokens": 522,
+   "max_answer_tokens": 69,
+   "answer_mismatches": 0
+  },
+  "extra_train": {
+   "rows": 4000,
+   "max_tokens": 596,
+   "mean_tokens": 523,
+   "max_answer_tokens": 71,
+   "answer_mismatches": 0
+  },
+  "all_train": {
+   "rows": 20774,
+   "max_tokens": 615,
+   "mean_tokens": 523,
+   "max_answer_tokens": 84,
+   "answer_mismatches": 0
+  },
+  "dev": {
+   "rows": 4066,
+   "max_tokens": 586,
+   "mean_tokens": 523,
+   "max_answer_tokens": 65,
+   "answer_mismatches": 0
+  },
+  "test": {
+   "rows": 5948,
+   "max_tokens": 596,
+   "mean_tokens": 522,
+   "max_answer_tokens": 70,
+   "answer_mismatches": 0
+  },
+  "teacher_check": {
+   "rows": 100,
+   "max_tokens": 557,
+   "mean_tokens": 522,
+   "max_answer_tokens": 43,
+   "answer_mismatches": 0
+  },
+  "teacher_test": {
+   "rows": 1000,
+   "max_tokens": 570,
+   "mean_tokens": 522,
+   "max_answer_tokens": 59,
+   "answer_mismatches": 0
+  }
+ }
+}

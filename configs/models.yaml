@@ -1,0 +1,5 @@
+student:
+  model_id: Qwen/Qwen3-0.6B
+teacher:
+  provider: groq
+  model_id: openai/gpt-oss-120b

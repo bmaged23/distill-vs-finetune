@@ -1,0 +1,433 @@
+# Distillation vs Fine-Tuning
+
+**Does a small language model learn better from human labels (fine-tuning) or
+from a large model's labels (distillation)?**
+
+This project trains one small model both ways on English and Arabic
+voice-assistant commands, compares the results on the same test set, and
+publishes the better model to Hugging Face.
+
+> **Status:** data cleaned and preprocessed. No model has been trained or run
+> yet, so there are no results. Items marked *proposed* are not final.
+
+## Contents
+
+- [The task](#the-task)
+- [How it works](#how-it-works)
+- [Components](#components)
+- [Models](#models)
+- [Data](#data)
+- [Preprocessing](#preprocessing)
+- [Experiments](#experiments)
+- [Evaluation](#evaluation)
+- [Training on Kaggle](#training-on-kaggle)
+- [Publishing to Hugging Face](#publishing-to-hugging-face)
+- [CI/CD with GitHub Actions](#cicd-with-github-actions)
+- [Docker](#docker)
+- [Milestones](#milestones)
+- [Risks and limits](#risks-and-limits)
+- [Getting started](#getting-started)
+- [Credits and licenses](#credits-and-licenses)
+
+## The task
+
+The model reads a command and returns what the user wants (the **intent**) and
+the details in it (the **slots**).
+
+*Proposed output format:*
+
+```text
+Input:  wake me up at nine am on friday
+Output: {"intent":"alarm_set","slots":[{"name":"time","value":"nine am"},{"name":"date","value":"friday"}]}
+```
+
+The data is text only. There is no audio or speech recognition.
+
+| Term | Meaning here |
+|---|---|
+| **Student** | The small model being trained |
+| **Teacher** | The large model that labels sentences |
+| **Fine-tuning** | The student learns from human labels |
+| **Distillation** | The student learns from the teacher's labels |
+
+Distillation here is **response-based**: the training method is the same as
+fine-tuning, and only the source of the labels changes. The teacher is used
+through an API that returns text, so training on its internal probabilities
+(logit distillation) is out of scope.
+
+## How it works
+
+```mermaid
+flowchart LR
+    raw[MASSIVE<br/>English + Arabic] --> clean[Clean and split]
+    clean --> human[Human labels]
+    clean --> teacher[Teacher labels<br/>gpt-oss-120b]
+    human --> ft[Fine-tuned student]
+    teacher --> kd[Distilled student]
+    ft --> pick[Choose on dev set]
+    kd --> pick
+    pick --> test[Score on test set]
+    pick --> hf[Hugging Face]
+```
+
+## Components
+
+| Component | File or folder | What it does | State |
+|---|---|---|---|
+| Model settings | `configs/models.yaml` | Names the student and teacher | Done |
+| Data analysis | `scripts/analyze_massive.py` | Computes statistics and samples | Done |
+| Data report | `scripts/build_data_report.py` | Builds the HTML report | Done |
+| Data cleaning | `scripts/prepare_data.py` | Cleans and checks train, dev and test | Done |
+| Example formatting | `scripts/format_examples.py` | Builds prompts, targets and subsets | Done |
+| Token encoding | `scripts/encoding.py` | Masks the prompt and pads batches | Done |
+| Token check | `scripts/check_tokens.py` | Checks encoding with the real tokenizer | Done |
+| Teacher labeling | `scripts/label_with_teacher.py` | Calls the teacher, checks answers, resumes | Planned |
+| Training | `scripts/train.py` | LoRA training of the student | Planned |
+| Evaluation | `scripts/evaluate.py` | Scores every run the same way | Planned |
+| Model publishing | `scripts/publish_model.py` | Uploads the chosen model and its model card | Planned |
+| Notebooks | `notebooks/` | Run training and evaluation on Kaggle | Planned |
+| Tests | `tests/` | Checks the code on small made-up examples | Preprocessing only |
+| Automation | `.github/workflows/` | CI and releases | Planned |
+| Results | `results/` | Reports, metrics and charts | Data results only |
+| Research notes | `docs/task-research.md` | Why tasks were compared | Done |
+
+## Models
+
+| Role | Model | License | Runs on |
+|---|---|---|---|
+| Student | [`Qwen/Qwen3-0.6B`](https://huggingface.co/Qwen/Qwen3-0.6B) | Apache 2.0 | Kaggle GPU (T4) |
+| Teacher | [`openai/gpt-oss-120b`](https://huggingface.co/openai/gpt-oss-120b) | Apache 2.0 | Groq API |
+
+- The student is small, text-only and simple to set up.
+- The teacher was listed by Groq as a production model on 2026-11-28.
+- Either model can be changed in `configs/models.yaml`.
+
+## Data
+
+[MASSIVE 1.1](https://huggingface.co/datasets/AmazonScience/massive) by Amazon:
+commands and questions for a voice assistant, in 52 locales. This project
+uses `en-US` and `ar-SA`.
+
+| Fact (per language) | Value |
+|---|---|
+| Sentences | 16,521 |
+| Intents | 60 |
+| Topics | 18 |
+| Slot types | 55 |
+| License | CC BY 4.0 |
+
+What the analysis found (full report: `results/massive_report.html`):
+
+- Intents are very uneven. In the raw training split the largest has 810
+  examples and `cooking_query` has 4. `cooking_query` has no test examples.
+- Most judges rejected the intent of 352 Arabic test sentences (11.8%).
+- 237 Arabic test sentences (8.0%) also appeared in the raw training split.
+- Four translator IDs produced most of the doubtful Arabic rows.
+
+## Preprocessing
+
+### Cleaning (done)
+
+| Rule | Applies to |
+|---|---|
+| Unicode NFC, collapse spaces, remove Arabic diacritics, alef wasla to alef | All splits |
+| Drop all rows from translators whose intents judges mostly rejected | Train |
+| Drop rows whose intent or language most judges rejected | Train |
+| Drop sentences that also appear in dev or test | Train |
+| Drop conflicting intents, then duplicates | Train |
+| Keep every row and list quality problems in `flags` | Dev and test |
+
+| Language | Train before | Train after | Dev | Test |
+|---|---|---|---|---|
+| `en-US` | 11,514 | 11,407 | 2,033 | 2,974 |
+| `ar-SA` | 11,514 | 9,367 | 2,033 (276 flagged) | 2,974 (395 flagged) |
+
+### Formatting (done)
+
+- Each answer is one line of JSON with the intent and slots.
+- Every run uses the same prompt, listing 60 intents and 55 slot names.
+- Qwen3 chat template with thinking mode off.
+- The training loss covers the answer only.
+- Batches are padded to their longest example.
+- No lowercasing, stemming, stop-word removal or merging of Arabic letter
+  variants. Rare intents are not rebalanced in the full training set.
+
+| Set | Rows | Use |
+|---|---|---|
+| `core_train` | 4,000 (2,000 per language) | Runs B and C |
+| `extra_train` | 4,000 (2,000 per language) | Added in run D |
+| `all_train` | 20,774 | Run E |
+| `dev` | 4,066 | Tuning and model choice |
+| `test` | 5,948 | Final scores |
+| `teacher_check` | 100 (from dev) | Teacher check |
+| `teacher_test` | 1,000 (from test) | Teacher reference |
+
+`core_train` takes one row per intent in turn, so rare intents contribute all
+they have. This choice uses human intent labels, in both B and C. `extra_train`
+is a random sample of the remaining rows. Subset seed: 42.
+
+The longest example is 615 tokens and the longest answer 84 tokens.
+
+### Teacher labels (*proposed*)
+
+- First test the teacher on 100 training or dev sentences (50 per language) and
+  tune the prompt there. Never tune on test rows.
+- Accept an answer only if it is valid JSON, uses allowed names, and each value
+  appears word for word in the sentence.
+- Retry an invalid answer once, then drop and count it.
+- Keep wrong but valid answers. Human labels never correct teacher labels.
+- Save progress so labeling can resume each day.
+
+## Experiments
+
+B and C use the **same 4,000 sentences** (`core_train`).
+
+| Run | Student training data | Question |
+|---|---|---|
+| A. Baseline | None | Where does the student start? |
+| B. Fine-tuned | 4,000 rows + human labels | What does fine-tuning give? |
+| C. Distilled | Same rows + teacher labels | Can the teacher replace human labels? |
+| D. Distilled, more data | C + 4,000 more rows labeled by the teacher | Does extra data help? |
+| E. Fine-tuned, all data | 20,774 cleaned rows + human labels | How far do all the human labels go? |
+| Reference | Teacher itself | How good is the teacher? |
+
+If teacher answers are dropped, B and C are also compared on the rows they
+share.
+
+**Training (*proposed* starting values):** LoRA, 3 passes over the data,
+3 random seeds, fp16. Settings are adjusted on the dev split only.
+
+### Fair comparison rules
+
+- Same student, prompt, LoRA settings, training steps and seeds for B and C.
+- The test split is never used for training, tuning or choosing a model.
+- D and E use more rows, so they are reported separately from B vs C.
+
+## Evaluation
+
+| Measure | What it tells us |
+|---|---|
+| **Exact match** (main score) | The intent and every slot are correct |
+| Intent accuracy | How often the intent is right |
+| Intent macro-F1 | Quality when every intent counts equally |
+| Slot F1 | Quality of the extracted details |
+| Valid JSON rate | How often the output can be used |
+| Teacher label accuracy | How often training labels agree with humans |
+| Cost | Human labels used, API tokens, GPU hours, peak memory |
+
+- Report English and Arabic separately, as mean and spread over the seeds.
+- Report dev and test both with all rows and without flagged rows.
+- Students are scored on the full test split. The teacher reference uses
+  500 test rows per language to stay within API limits, and the students are
+  also compared with it on those same rows.
+- Always guessing the most common intent scores 7.0% intent accuracy.
+
+### Results
+
+Not measured yet.
+
+| Run | English exact match | Arabic exact match | Intent macro-F1 | Slot F1 |
+|---|---|---|---|---|
+| A. Baseline | - | - | - | - |
+| B. Fine-tuned | - | - | - | - |
+| C. Distilled | - | - | - | - |
+| D. Distilled, more data | - | - | - | - |
+| E. Fine-tuned, all data | - | - | - | - |
+| Teacher (subset) | - | - | - | - |
+
+## Where things run
+
+| Work | Where |
+|---|---|
+| Data cleaning and formatting | Local machine |
+| Teacher labeling | Local machine, calling Groq |
+| Training and evaluation | **Kaggle** |
+
+### Kaggle
+
+- Accelerator: GPU T4 x2. Training uses one T4 so runs are easy to compare.
+- Limits reported by third-party sources (check your account): about 30 GPU
+  hours a week and 12 hours per session. Phone verification is required.
+- Use fp16 mixed precision, because the T4 has no native bf16.
+- Turn on Internet in the notebook settings.
+- Keep formatted data, teacher labels and trained adapters in private Kaggle
+  datasets or notebook output.
+- For uploading models, store `HF_TOKEN` under **Add-ons > Secrets**.
+
+At first, notebooks are uploaded by hand. The teacher key (`GROQ_API_KEY`)
+stays in the local `.env`.
+
+### Time estimate for teacher labels
+
+The prompt is about 520 Qwen tokens per sentence. With one sentence per request,
+and a rough guess of 700 to 900 tokens per request, the listed Groq limit of
+200,000 tokens a day allows only about 220 to 280 labels a day, or more than a
+month for all 9,000 labels. Sending several sentences per request repeats the
+prompt less and could reach about 1,000 a day. None of this is tested; the
+teacher check will measure it and decide the request size.
+
+## Publishing to Hugging Face
+
+The better model of **B (fine-tuned)** and **C (distilled)** is published.
+The rules below are *proposed*.
+
+**Choosing it**
+
+1. Compare mean dev exact match, averaged over English and Arabic.
+2. Take the best dev seed of the winning method.
+3. Report its test score. Test results never change the choice.
+
+If the two are within the spread between seeds, report a tie and publish the
+one that needs fewer human labels. D and E are reported but are not part of
+this choice unless we decide to widen it before testing.
+
+**What gets uploaded**
+
+- The LoRA adapter and a merged model ready to load.
+- A model card with intended use, languages, training data, the label source,
+  results per language, limits, license and credits.
+
+**Safety steps**
+
+- Upload to a **private** repository first: `<your-hf-username>/<model-name>`
+  (names not chosen).
+- Load the uploaded model and repeat a small evaluation.
+- Make it public only after approval.
+- Use a Hugging Face token limited to that repository. Never commit it.
+
+## CI/CD with GitHub Actions
+
+Planned. Nothing is set up yet. Training runs on Kaggle, **not** in GitHub
+Actions.
+
+### CI: on every push and pull request
+
+| Check | Purpose |
+|---|---|
+| Lint and format (Ruff) | Keep the code clean |
+| Unit tests (pytest) | Cleaning, formatting, answer checks and scoring |
+| Smoke test | Run the data pipeline on a small made-up sample |
+| Config check | Settings files load and are complete |
+| Secret scan | Stop keys from being committed |
+
+CI needs no GPU, API key, model download or full dataset.
+
+### CD: on a version tag such as `v1.0.0`
+
+```mermaid
+flowchart LR
+    tag[Version tag] --> tests[Run CI] --> approve[Manual approval]
+    approve --> release[GitHub release]
+    approve --> hf[Update model card and<br/>tag on Hugging Face]
+```
+
+- Model weights go from Kaggle to the private Hugging Face repository. They are
+  never stored in Git.
+- The release job updates the model card and version tag there, after a manual
+  approval in a protected GitHub environment.
+- Making the model public stays a manual step.
+- `HF_TOKEN` is stored as a GitHub environment secret.
+
+## Docker
+
+**Not decided. Recommendation: skip it for now.**
+
+| Need | Docker required? |
+|---|---|
+| Training | No, it runs on Kaggle |
+| Sharing the model | No, Hugging Face does this |
+| Running the tests in CI | No |
+| Offering the model as a local web service or API | Useful |
+
+Revisit after the results. If we build a demo API, add a `Dockerfile`, a compose
+file, an image build in CI and a push to Docker Hub on release. A hosted demo on
+Hugging Face Spaces is another option.
+
+## Milestones
+
+| # | Milestone | Done when | State |
+|---|---|---|---|
+| M0 | Plan and choices | Models, dataset, languages and compute are chosen | Done |
+| M1 | Data analysis and cleaning | Report built and cleaning checks pass | Done |
+| M2 | Preprocessing | Prompts, targets and subsets are built and tested | Done |
+| M3 | Repository and CI | GitHub repository exists and CI passes | Next |
+| M4 | Teacher check | 100 sentences scored and prompt fixed | Planned |
+| M5 | Baseline | Untrained student scored on dev | Planned |
+| M6 | **Fine-tuning** | B and E trained with human labels, 3 seeds each | Planned |
+| M7 | Teacher labeling | Labels for C and D saved and checked | Planned |
+| M8 | **Distillation** | C and D trained with teacher labels, 3 seeds each | Planned |
+| M9 | **Comparison** | Fine-tuning vs distillation: results table, charts and error analysis | Planned |
+| M10 | Model release | The better of B and C verified and published on Hugging Face | Planned |
+| M11 | Automated releases | A version tag produces a release after approval | Planned |
+| M12 | Presentation | Final README, Docker decision, optional demo and LinkedIn post | Planned |
+
+There is no deadline.
+
+## Risks and limits
+
+| Risk | How we handle it |
+|---|---|
+| The teacher labels badly, especially in Arabic | Test 100 sentences before labeling more |
+| The student copies teacher mistakes | Report teacher label accuracy beside results |
+| The 0.6B student is too weak | Check early training on dev, then reconsider the model |
+| Fp16 training is unstable | Check the loss early and fall back to full precision |
+| API limits or model availability change | Save progress; the teacher is configurable |
+| Rare intents have very few examples | Report macro-F1 and note untested intents |
+| Cleaning choices affect results | Rules are documented and removed rows are saved |
+| The teacher may already know this public dataset | State this when reporting teacher results |
+
+Results will apply to this task, these two languages and these two models. They
+will not show that one method is better in general.
+
+## Getting started
+
+Only the data steps work today. They need Python 3; the token check also needs
+`uv`. Run these from the project folder.
+
+```bash
+mkdir -p data/download data/massive results
+curl -fLo data/download/massive-1.1.tar.gz \
+  https://amazon-massive-nlu-dataset.s3.amazonaws.com/amazon-massive-dataset-1.1.tar.gz
+tar -xzf data/download/massive-1.1.tar.gz -C data/massive \
+  1.1/data/en-US.jsonl 1.1/data/ar-SA.jsonl
+
+# Analyse, build the HTML report, then clean
+python3 -I scripts/analyze_massive.py data/massive/1.1/data results/massive_stats.json
+python3 -I scripts/build_data_report.py data/massive/1.1/data results/massive_stats.json results/massive_report.html
+python3 -I scripts/prepare_data.py data/massive/1.1/data data/processed results/cleaning_summary.json
+
+# Format examples, test, and check them with the Qwen3 tokenizer
+python3 -I scripts/format_examples.py data/processed data/formatted results/formatting_summary.json
+python3 -B -m unittest discover -s tests
+uv run --no-project --python 3.12 --with transformers --with jinja2 \
+  python scripts/check_tokens.py data/formatted results/token_report.json
+```
+
+**Keys:** for local runs, copy `.env.example` to `.env` and add them there.
+Never put a key in a notebook or commit `.env`.
+
+### Layout
+
+```text
+configs/    model and experiment settings
+data/       datasets and teacher labels (not committed)
+docs/       research notes
+notebooks/  Kaggle notebooks
+results/    reports, metrics and charts
+scripts/    project code
+tests/      tests
+```
+
+## Credits and licenses
+
+- **MASSIVE 1.1**, Amazon, CC BY 4.0:
+  [repository](https://github.com/alexa/massive),
+  [paper](https://arxiv.org/abs/2204.08582).
+- **SLURP**, the source of the English sentences, CC BY 4.0:
+  [repository](https://github.com/pswietojanski/slurp),
+  [paper](https://aclanthology.org/2020.emnlp-main.588/).
+- The reports in `results/` contain dataset samples under the same license, and
+  the cleaned data is a modified version of MASSIVE.
+- License for this project's code: not chosen yet (*proposed:* Apache 2.0).
+
+Author: Bola Maged
