@@ -1,0 +1,44 @@
+{
+ "rows_in_input": 100,
+ "rows_labeled": 100,
+ "scores": {
+  "ar-SA": {
+   "rows": 50,
+   "valid_rate": 0.98,
+   "exact_match": 0.48,
+   "intent_accuracy": 0.78,
+   "intent_macro_f1": 0.7466666666666667,
+   "slot_f1": 0.5185185185185185
+  },
+  "en-US": {
+   "rows": 50,
+   "valid_rate": 1.0,
+   "exact_match": 0.48,
+   "intent_accuracy": 0.86,
+   "intent_macro_f1": 0.828,
+   "slot_f1": 0.5416666666666666
+  }
+ },
+ "overall": {
+  "rows": 100,
+  "valid_rate": 0.99,
+  "exact_match": 0.48,
+  "intent_accuracy": 0.82,
+  "intent_macro_f1": 0.789655172413793,
+  "slot_f1": 0.5310734463276836
+ },
+ "retried": 1,
+ "invalid_reasons": {
+  "slot value not in sentence": 1
+ },
+ "tokens": {
+  "prompt_tokens": 20051,
+  "completion_tokens": 6616,
+  "total_tokens": 26667,
+  "cached_tokens": 9728,
+  "requests": 11,
+  "counted_per_label": 169.4,
+  "estimated_labels_per_day": 1181,
+  "estimated_days_for_all": 7.6
+ }
+}

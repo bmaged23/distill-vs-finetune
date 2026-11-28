@@ -15,7 +15,16 @@ import encoding
 tok = AutoTokenizer.from_pretrained("Qwen/Qwen3-0.6B", token=False)
 print("pad:", tok.pad_token, tok.pad_token_id, "| eos:", tok.eos_token)
 report = {"model_id": "Qwen/Qwen3-0.6B", "sets": {}}
-for name in ["core_train", "extra_train", "all_train", "dev", "test", "teacher_check", "teacher_test"]:
+for name in [
+    "core_train",
+    "extra_train",
+    "all_train",
+    "dev",
+    "test",
+    "teacher_check",
+    "teacher_confirm",
+    "teacher_test",
+]:
     total, answers, mismatch = [], [], 0
     with open(Path(sys.argv[1]) / f"{name}.jsonl", encoding="utf-8") as f:
         for line in f:

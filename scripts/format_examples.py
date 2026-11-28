@@ -71,7 +71,16 @@ def build(data):
         "slots": sorted({s["name"] for r in train_rows for s in r["slots"]}),
     }
     rng = random.Random(SEED)
-    names = ["core_train", "extra_train", "all_train", "dev", "test", "teacher_check", "teacher_test"]
+    names = [
+        "core_train",
+        "extra_train",
+        "all_train",
+        "dev",
+        "test",
+        "teacher_check",
+        "teacher_confirm",
+        "teacher_test",
+    ]
     sets = {name: [] for name in names}
     for splits in data.values():
         train = splits["train"]
@@ -89,6 +98,13 @@ def build(data):
         sets["teacher_test"] += rng.sample(splits["test"], min(TEACHER_TEST_PER_LOCALE, len(splits["test"])))
     for name in ["core_train", "extra_train", "all_train"]:
         rng.shuffle(sets[name])
+    # A second, separate set of dev rows to confirm prompt changes. Its own generator
+    # keeps every other set unchanged.
+    confirm_rng = random.Random(SEED + 1)
+    checked = keys(sets["teacher_check"])
+    for splits in data.values():
+        fresh = [r for r in splits["dev"] if not r["flags"] and (r["locale"], r["id"]) not in checked]
+        sets["teacher_confirm"] += balanced(fresh, CHECK_PER_LOCALE, confirm_rng)
     return labels, sets
 
 
@@ -103,6 +119,8 @@ def check(labels, sets):
     assert not train & (keys(sets["dev"]) | keys(sets["test"])), "train leaks into dev or test"
     assert keys(sets["teacher_check"]) <= keys(sets["dev"])
     assert keys(sets["teacher_test"]) <= keys(sets["test"])
+    assert keys(sets["teacher_confirm"]) <= keys(sets["dev"])
+    assert not keys(sets["teacher_confirm"]) & keys(sets["teacher_check"]), "confirm repeats check rows"
     for name, rows in sets.items():
         assert len(keys(rows)) == len(rows), f"repeated row in {name}"
         for r in rows:

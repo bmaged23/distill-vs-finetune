@@ -2,4 +2,5 @@ student:
   model_id: Qwen/Qwen3-0.6B
 teacher:
   provider: groq
+  base_url: https://api.groq.com/openai/v1
   model_id: openai/gpt-oss-120b

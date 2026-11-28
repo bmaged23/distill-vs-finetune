@@ -81,13 +81,17 @@ flowchart LR
 | Example formatting | `scripts/format_examples.py` | Builds prompts, targets and subsets | Done |
 | Token encoding | `scripts/encoding.py` | Masks the prompt and pads batches | Done |
 | Token check | `scripts/check_tokens.py` | Checks encoding with the real tokenizer | Done |
-| Teacher labeling | `scripts/label_with_teacher.py` | Calls the teacher, checks answers, resumes | Planned |
+| Teacher client | `scripts/teacher.py` | Builds requests, checks answers, handles limits | Done |
+| Teacher labeling | `scripts/label_with_teacher.py` | Calls the teacher and resumes | Done |
+| Teacher rules | `configs/teacher_guide.txt` | Tagging rules for the teacher only | Done |
+| Teacher scoring | `scripts/score_teacher.py` | Compares with human labels, measures tokens | Done |
+| Scores | `scripts/scoring.py` | Metrics shared with the evaluation | Done |
 | Training | `scripts/train.py` | LoRA training of the student | Planned |
 | Evaluation | `scripts/evaluate.py` | Scores every run the same way | Planned |
 | Model publishing | `scripts/publish_model.py` | Uploads the chosen model and its model card | Planned |
 | Notebooks | `notebooks/` | Run training and evaluation on Kaggle | Planned |
-| Tests | `tests/` | Checks the code on small made-up examples | Data code only |
-| Automation | `.github/workflows/` | CI and releases | CI written; releases planned |
+| Tests | `tests/` | Checks the code on small made-up examples | Data and teacher code |
+| Automation | `.github/workflows/` | CI and releases | CI done; releases planned |
 | Results | `results/` | Reports, metrics and charts | Data results only |
 | Research notes | `docs/task-research.md` | Why tasks were compared | Done |
 
@@ -160,6 +164,7 @@ What the analysis found (full report: `results/massive_report.html`):
 | `dev` | 4,066 | Tuning and model choice |
 | `test` | 5,948 | Final scores |
 | `teacher_check` | 100 (from dev) | Teacher check |
+| `teacher_confirm` | 100 (other dev rows) | Confirms prompt changes |
 | `teacher_test` | 1,000 (from test) | Teacher reference |
 
 `core_train` takes one row per intent in turn, so rare intents contribute all
@@ -168,7 +173,25 @@ is a random sample of the remaining rows. Subset seed: 42.
 
 The longest example is 615 tokens and the longest answer 84 tokens.
 
-### Teacher labels (*proposed*)
+### Teacher labels
+
+The teacher gets the shared prompt plus tagging rules in
+`configs/teacher_guide.txt`. The student never sees these rules. They use human
+labels: the slot notes and 12 examples come from training rows outside
+`core_train` and `extra_train`, and were written after reviewing mistakes on the
+first 100 dev sentences. Results must state this help.
+
+| Run (10 per request) | Intent correct | Full answer correct | Slot F1 |
+|---|---|---|---|
+| First 100, no rules | 79% | 37% | 0.36 |
+| First 100, with rules | 82% | 48% | 0.53 |
+| New 100, with rules | 79% | 48% | 0.62 |
+| First 100, final rules | 87% | 52% | 0.51 |
+| New 100, final rules | 80% | 48% | 0.59 |
+
+The final rules are fixed. Both sets of 100 informed or repeated this tuning, so
+the teacher's score on `teacher_test` is the unbiased one.
+
 
 - First test the teacher on 100 training or dev sentences (50 per language) and
   tune the prompt there. Never tune on test rows.
@@ -259,12 +282,11 @@ stays in the local `.env`.
 
 ### Time estimate for teacher labels
 
-The prompt is about 520 Qwen tokens per sentence. With one sentence per request,
-and a rough guess of 700 to 900 tokens per request, the listed Groq limit of
-200,000 tokens a day allows only about 220 to 280 labels a day, or more than a
-month for all 9,000 labels. Sending several sentences per request repeats the
-prompt less and could reach about 1,000 a day. None of this is tested; the
-teacher check will measure it and decide the request size.
+Measured on 2026-11-28 with the final rules and 10 sentences per request: about
+120 counted tokens per label, assuming cached tokens do not count against the
+limit, as Groq's documentation states. At 200,000 tokens a day that is about
+1,700 labels a day, or 5 to 6 days for 9,000 labels. If cached tokens counted,
+it would take about twice as long. Check your account's limits.
 
 ## Publishing to Hugging Face
 
@@ -297,15 +319,15 @@ this choice unless we decide to widen it before testing.
 
 ## CI/CD with GitHub Actions
 
-The CI workflow is in `.github/workflows/ci.yml`. It has not run on GitHub yet.
-Releases are planned. Training runs on Kaggle, **not** in GitHub Actions.
+The CI workflow is in `.github/workflows/ci.yml` and first passed on GitHub on
+2026-11-28. Releases are planned. Training runs on Kaggle, **not** in GitHub Actions.
 
 ### CI: on every push and pull request
 
 | Check | Purpose |
 |---|---|
 | Lint and format (Ruff) | Keep the code clean |
-| Unit tests (pytest) | Cleaning, formatting and encoding; answer checks and scoring when built |
+| Unit tests (pytest) | Cleaning, formatting, encoding, answer checks and scoring |
 | Smoke test | Run the data pipeline on a small made-up sample |
 | Config check | Settings files load and are complete |
 | Secret scan | Stop keys from being committed |
@@ -350,8 +372,8 @@ Hugging Face Spaces is another option.
 | M0 | Plan and choices | Models, dataset, languages and compute are chosen | Done |
 | M1 | Data analysis and cleaning | Report built and cleaning checks pass | Done |
 | M2 | Preprocessing | Prompts, targets and subsets are built and tested | Done |
-| M3 | Repository and CI | GitHub repository exists and CI passes | In progress |
-| M4 | Teacher check | 100 sentences scored and prompt fixed | Planned |
+| M3 | Repository and CI | GitHub repository exists and CI passes | Done |
+| M4 | Teacher check | 100 sentences scored and prompt fixed | Done |
 | M5 | Baseline | Untrained student scored on dev | Planned |
 | M6 | **Fine-tuning** | B and E trained with human labels, 3 seeds each | Planned |
 | M7 | Teacher labeling | Labels for C and D saved and checked | Planned |
@@ -405,6 +427,25 @@ uv run --no-project --python 3.12 --with transformers --with jinja2 \
 
 **Keys:** for local runs, copy `.env.example` to `.env` and add them there.
 Never put a key in a notebook or commit `.env`.
+
+### Teacher check
+
+Add your key to `.env` as `GROQ_API_KEY`. These commands send the 100 check
+sentences, ten per request. Without `--send` the labeling script only prints the
+first request.
+
+```bash
+for size in 10; do
+  uv run --no-project --python 3.12 --with pyyaml==6.0.4 python scripts/label_with_teacher.py \
+    data/formatted/teacher_check.jsonl data/teacher/check_b$size.jsonl \
+    --labels data/formatted/labels.json --batch-size $size --send
+  python3 scripts/score_teacher.py data/formatted/teacher_check.jsonl \
+    data/teacher/check_b$size.jsonl results/teacher_check_b$size.json data/teacher/errors_b$size.jsonl
+done
+```
+
+A run stops after about 150,000 tokens (`--max-tokens`) or at a daily limit, and
+the same command resumes it.
 
 ### Layout
 

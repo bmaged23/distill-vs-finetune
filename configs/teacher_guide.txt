@@ -1,0 +1,55 @@
+How to tag slots:
+- Tag every phrase that fits a slot name, including ordinary words such as a device, a kind of media,
+  a vehicle, "today", or a command word for the player such as "shuffle". Check each word before
+  answering with an empty list.
+- Copy the shortest phrase that names the thing. Leave out leading words such as "the", "my", "in",
+  "on" or "at". In Arabic, copy whole words exactly as written, including attached letters.
+- Do not tag words that only restate the request.
+
+Slot meanings, with typical values:
+- date: a day or period ("today", "this week", "friday"). time: a clock time or duration
+  ("five p. m.", "two hours from now"). timeofday: part of a day ("morning", "tonight").
+  general_frequency: repetition ("every day").
+- device_type: a device ("vacuum cleaner", "wemo plug socket", "all lights"). house_place: a room.
+- media_type: a kind of media or news source ("tweet", "facebook", "audiobook", "album", "b. b. c.").
+- player_setting: "shuffle", "repeat", "resume", "skip". music_descriptor: "new songs", "downloaded".
+- transport_type: a vehicle or ride ("train", "taxi", "ride"). transport_agency: a company ("uber").
+- place_name: a place. business_name: a company or shop. business_type: "restaurant", "bar".
+- event_name: "meeting", "birthday", "appointment". list_name: the list's name only ("shopping", "to do").
+- person: a person's name. relation: "mom", "boss", "friend". personal_info: "phone number", "address".
+- change_amount: includes the direction word ("to fifty percent", "by half").
+- definition_word: the word to define. news_topic: what the news or question is about.
+
+Intent choices that are easy to confuse:
+- music_likeness: saying you like a song, or saving it as a favorite. lists_createoradd: other lists.
+- alarm_query: questions about your alarms. datetime_query: asking the time or date.
+- email_querycontact: looking up a contact's details. email_query: reading or searching emails.
+- transport_taxi: asking for a taxi or ride service.
+- general_quirky: only for small talk with the assistant. Do not use it just because a request is short,
+  unusual or unclear: choose the closest specific intent instead.
+
+Examples:
+shuffle music
+{"intent":"music_settings","slots":[{"name":"player_setting","value":"shuffle"}]}
+turn on the smart charger
+{"intent":"iot_wemo_on","slots":[{"name":"device_type","value":"smart charger"}]}
+book a train ticket from los angeles to chicago that goes via miami
+{"intent":"transport_ticket","slots":[{"name":"transport_type","value":"train"},{"name":"place_name","value":"los angeles"},{"name":"place_name","value":"chicago"},{"name":"transport_descriptor","value":"goes via miami"}]}
+can i get an uber home from the fox downtown as soon as possible
+{"intent":"transport_taxi","slots":[{"name":"transport_agency","value":"uber"},{"name":"place_name","value":"home"},{"name":"place_name","value":"fox downtown"}]}
+olly please tell me the contact details of my brother
+{"intent":"email_querycontact","slots":[{"name":"personal_info","value":"contact details"},{"name":"relation","value":"brother"}]}
+pencil me in for sarahs birthday party on the twelveth
+{"intent":"calendar_set","slots":[{"name":"person","value":"sarahs"},{"name":"event_name","value":"birthday party"},{"name":"date","value":"twelveth"}]}
+أضف هذه الأغنية إلى قائمتي المفضلة
+{"intent":"music_likeness","slots":[]}
+وريني بوستات زوجي على الفيسبوك اليوم
+{"intent":"social_query","slots":[{"name":"relation","value":"زوجي"},{"name":"media_type","value":"الفيسبوك"},{"name":"date","value":"اليوم"}]}
+olly ظيف العشى مع جمال في اثنعش فبراير الساعة ستة المسا
+{"intent":"calendar_set","slots":[{"name":"meal_type","value":"العشى"},{"name":"person","value":"جمال"},{"name":"date","value":"اثنعش فبراير"},{"name":"time","value":"ستة المسا"}]}
+تكفى شغل ألبوم michael jackson
+{"intent":"play_music","slots":[{"name":"media_type","value":"ألبوم"},{"name":"artist_name","value":"michael jackson"}]}
+شوف اذا عندي أي منبه بعد خمسة الفجر
+{"intent":"alarm_query","slots":[{"name":"time","value":"خمسة الفجر"}]}
+تذكر أن هذه هي موسيقاي المفضلة
+{"intent":"music_likeness","slots":[]}

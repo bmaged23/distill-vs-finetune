@@ -43,6 +43,13 @@
    "max_answer_tokens": 43,
    "answer_mismatches": 0
   },
+  "teacher_confirm": {
+   "rows": 100,
+   "max_tokens": 557,
+   "mean_tokens": 521,
+   "max_answer_tokens": 48,
+   "answer_mismatches": 0
+  },
   "teacher_test": {
    "rows": 1000,
    "max_tokens": 570,

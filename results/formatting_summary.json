@@ -63,6 +63,16 @@
    "smallest_intent": 1,
    "largest_intent": 2
   },
+  "teacher_confirm": {
+   "rows": 100,
+   "by_locale": {
+    "en-US": 50,
+    "ar-SA": 50
+   },
+   "intents": 58,
+   "smallest_intent": 1,
+   "largest_intent": 2
+  },
   "teacher_test": {
    "rows": 1000,
    "by_locale": {
