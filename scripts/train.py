@@ -63,7 +63,7 @@ def distillation_kl(logits, top_ids, top_logprobs, temperature):
     return (teacher.exp() * (teacher - student)).sum(-1).mean() * temperature**2
 
 
-def graded_loss(model, batch, mode="ce", temperature=1.0, alpha=0.5):
+def graded_loss(model, batch, mode="ce", temperature=1.0, alpha=0.5, parts=None):
     """Loss over the answer tokens.
 
     ce: cross-entropy with the answer tokens (the model's own loss, with far less memory).
@@ -87,9 +87,12 @@ def graded_loss(model, batch, mode="ce", temperature=1.0, alpha=0.5):
     if "top_ids" not in batch or len(batch["top_ids"]) != len(logits):
         raise ValueError("this loss needs teacher probabilities for every answer token")
     kl = distillation_kl(logits, batch["top_ids"], batch["top_logprobs"], temperature)
-    if mode == "logit":
+    if parts is None and mode == "logit":
         return kl
-    return alpha * kl + (1 - alpha) * torch.nn.functional.cross_entropy(logits, targets[graded])
+    ce = torch.nn.functional.cross_entropy(logits, targets[graded])
+    if parts is not None:  # both terms, for the logs
+        parts.update(kl=kl.item(), ce=ce.item())
+    return kl if mode == "logit" else alpha * kl + (1 - alpha) * ce
 
 
 def enable_checkpointing(model):
@@ -120,6 +123,24 @@ def mean_loss(model, items, size, pad_id, device, amp):
     return total / tokens
 
 
+def gpu_memory(device):
+    """Current and peak GPU memory in GB, for the logs."""
+    import torch
+
+    if not device.startswith("cuda"):
+        return {}
+    return {
+        "gpu_gb": round(torch.cuda.memory_allocated() / 1e9, 2),
+        "gpu_peak_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2),
+    }
+
+
+def clock(seconds):
+    minutes, seconds = divmod(int(seconds), 60)
+    hours, minutes = divmod(minutes, 60)
+    return f"{hours}:{minutes:02d}:{seconds:02d}"
+
+
 def train(
     model,
     tokenizer,
@@ -133,16 +154,20 @@ def train(
     log=print,
     log_every=50,
     mode="ce",
+    on_record=None,
 ):
-    """Train in place and return what happened."""
+    """Train in place and return what happened. on_record receives every logged measurement."""
     import torch
 
+    record_out = on_record or (lambda record: None)
+    began = time.time()
     items = [encoding.encode(r, tokenizer) for r in train_rows]
     step_rng = random.Random(seed)
     chosen = random.Random(0).sample(dev_rows, min(config["dev_loss_rows"], len(dev_rows)))
     dev_items = [encoding.encode(r, tokenizer) for r in chosen]
     size, pad_id = config["batch_size"], tokenizer.pad_token_id
-    total = config["epochs"] * math.ceil(len(items) / size)
+    per_epoch = math.ceil(len(items) / size)
+    total = config["epochs"] * per_epoch
     total = min(total, max_steps) if max_steps else total
     warmup = max(1, int(total * config["warmup_share"]))
     if config["gradient_checkpointing"]:
@@ -152,15 +177,36 @@ def train(
     schedule = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda s: learning_rate_factor(s, total, warmup))
     scaler = torch.amp.GradScaler(enabled=amp)
 
+    lengths = [len(i["input_ids"]) for i in items]
+    answers = [sum(x != encoding.IGNORE for x in i["labels"]) for i in items]
+    trainable, everything = sum(p.numel() for p in parameters), sum(p.numel() for p in model.parameters())
+    log(f"loss {mode} | seed {seed} | {len(items)} training rows, {len(dev_items)} dev loss rows")
+    log(
+        f"tokens per row: mean {sum(lengths) / len(lengths):.0f}, max {max(lengths)} | "
+        f"answer tokens: mean {sum(answers) / len(answers):.1f}, max {max(answers)}"
+    )
+    log(
+        f"batch {size} | epochs {config['epochs']} | {per_epoch} steps per epoch | {total} steps | warm-up {warmup} | "
+        f"learning rate {config['learning_rate']} | checkpointing {config['gradient_checkpointing']} | fp16 {amp}"
+    )
+    log(f"trainable weights {trainable:,} of {everything:,} ({100 * trainable / everything:.2f}%)")
+    log(f"data prepared in {time.time() - began:.0f}s; measuring dev loss before training")
+    measured = time.time()
     history = [{"step": 0, "dev_loss": mean_loss(model, dev_items, size, pad_id, device, amp)}]
-    log(f"{len(items)} rows, {total} steps | dev loss before training {history[0]['dev_loss']:.4f}")
+    log(
+        f"{len(items)} rows, {total} steps | dev loss before training {history[0]['dev_loss']:.4f} "
+        f"({time.time() - measured:.0f}s)"
+    )
+    record_out({"event": "start", "steps": total, **history[0], **gpu_memory(device)})
     model.train()
     step, started = 0, time.time()
+    window, window_started = [], time.time()
     for epoch in range(1, config["epochs"] + 1):
-        losses = []
+        losses, epoch_started = [], time.time()
         for batch in batches(items, size, step_rng):
             if step >= total:
                 break
+            parts = {}
             with torch.autocast(device_type=device.split(":")[0], dtype=torch.float16, enabled=amp):
                 loss = graded_loss(
                     model,
@@ -168,23 +214,54 @@ def train(
                     mode,
                     config["distill_temperature"],
                     config["distill_alpha"],
+                    parts,
                 )
             if not torch.isfinite(loss):
                 raise SystemExit(f"loss became {loss.item()} at step {step}; rerun with --no-amp")
             scaler.scale(loss).backward()
             scaler.unscale_(optimizer)
-            torch.nn.utils.clip_grad_norm_(parameters, config["max_grad_norm"])
+            norm = float(torch.nn.utils.clip_grad_norm_(parameters, config["max_grad_norm"]))
             scale = scaler.get_scale()
+            rate = optimizer.param_groups[0]["lr"]
             scaler.step(optimizer)
             scaler.update()
             optimizer.zero_grad(set_to_none=True)
-            if scaler.get_scale() >= scale:  # a skipped optimizer step must not move the schedule
+            skipped = scaler.get_scale() < scale
+            if not skipped:  # a skipped optimizer step must not move the schedule
                 schedule.step()
             losses.append(loss.item())
+            window.append(loss.item())
             step += 1
-            if step % log_every == 0:
-                log(f"step {step}/{total} loss {loss.item():.4f} ({time.time() - started:.0f}s)")
+            if skipped:
+                log(f"step {step}: fp16 overflow, optimizer step skipped (loss scale now {scaler.get_scale():.0f})")
+            if step % log_every == 0 or step <= 3 or step == total:
+                elapsed, per_step = time.time() - started, (time.time() - window_started) / len(window)
+                record = {
+                    "event": "step",
+                    "step": step,
+                    "epoch": epoch,
+                    "loss": loss.item(),
+                    "mean_loss": sum(window) / len(window),
+                    "learning_rate": rate,
+                    "grad_norm": norm,
+                    "seconds_per_step": per_step,
+                    "rows_per_second": size / per_step,
+                    "elapsed_seconds": elapsed,
+                    "eta_seconds": per_step * (total - step),
+                    **parts,
+                    **gpu_memory(device),
+                }
+                record_out(record)
+                extra = f" | kl {parts['kl']:.4f} ce {parts['ce']:.4f}" if parts else ""
+                memory = f" | gpu {record['gpu_gb']}/{record['gpu_peak_gb']} GB" if "gpu_gb" in record else ""
+                log(
+                    f"step {step}/{total} loss {loss.item():.4f} ({elapsed:.0f}s) | epoch {epoch}/{config['epochs']} | "
+                    f"mean {record['mean_loss']:.4f}{extra} | lr {rate:.2e} | grad {norm:.2f} | {per_step:.1f} s/step, "
+                    f"{record['rows_per_second']:.1f} rows/s | left {clock(record['eta_seconds'])}{memory}"
+                )
+                window, window_started = [], time.time()
         if losses:
+            measured = time.time()
             record = {
                 "step": step,
                 "epoch": epoch,
@@ -192,8 +269,15 @@ def train(
                 "dev_loss": mean_loss(model, dev_items, size, pad_id, device, amp),
             }
             history.append(record)
+            record_out({"event": "epoch", "epoch_seconds": time.time() - epoch_started, **record})
             log(f"epoch {epoch}: train loss {record['train_loss']:.4f} | dev loss {record['dev_loss']:.4f}")
+            log(
+                f"epoch {epoch} took {clock(time.time() - epoch_started)}, dev loss measured in "
+                f"{time.time() - measured:.0f}s | best dev loss so far {min(h['dev_loss'] for h in history):.4f}"
+            )
+            window, window_started = [], time.time()
     seconds = round(time.time() - started)
+    log(f"training finished: {step} steps in {clock(seconds)}")
     return {"loss": mode, "rows": len(items), "steps": step, "seconds": seconds, "history": history}
 
 
@@ -223,6 +307,7 @@ def main(argv=None):
     parser.add_argument("--max-steps", type=int, help="stop early, for a quick check")
     parser.add_argument("--log-every", type=int, default=50, help="print progress every N steps")
     parser.add_argument("--no-amp", action="store_true", help="train in full precision")
+    parser.add_argument("--dev-loss-rows", type=int, help="fewer dev loss rows, for a quick check")
     args = parser.parse_args(argv)
 
     import peft
@@ -232,29 +317,51 @@ def main(argv=None):
     if not torch.cuda.is_available():
         raise SystemExit("no GPU found: on Kaggle, choose the GPU T4 x2 accelerator")
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+    if args.dev_loss_rows:
+        config["dev_loss_rows"] = args.dev_loss_rows
     data = Path(args.data)
     train_rows, dev_rows = read_jsonl(data / f"{args.train}.jsonl"), read_jsonl(data / "dev.jsonl")
 
     random.seed(args.seed)
     torch.manual_seed(args.seed)
     torch.cuda.manual_seed_all(args.seed)
+    print(
+        f"torch {torch.__version__} | transformers {transformers.__version__} | peft {peft.__version__} | "
+        f"GPU {torch.cuda.get_device_name(0)}",
+        flush=True,
+    )
+    print(f"settings {json.dumps(config)}", flush=True)
+    print(f"loading {config['model_id']}", flush=True)
+    loading = time.time()
     model, tokenizer = student.load(config["model_id"])
     model = add_lora(model.to("cuda", torch.float32), config)
-
-    result = train(
-        model,
-        tokenizer,
-        train_rows,
-        dev_rows,
-        config,
-        args.seed,
-        "cuda",
-        not args.no_amp,
-        args.max_steps,
-        log_every=args.log_every,
-        mode=args.loss,
-    )
+    print(f"model loaded with adapters in {time.time() - loading:.0f}s", flush=True)
+    example = train_rows[0]["messages"]
+    print(f"first training sentence: {example[1]['content']}\nits target: {example[2]['content']}", flush=True)
     out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+
+    with open(out / "metrics.jsonl", "w", encoding="utf-8") as metrics:
+
+        def on_record(record):
+            metrics.write(json.dumps(record) + "\n")
+            metrics.flush()
+
+        result = train(
+            model,
+            tokenizer,
+            train_rows,
+            dev_rows,
+            config,
+            args.seed,
+            "cuda",
+            not args.no_amp,
+            args.max_steps,
+            log=lambda message: print(message, flush=True),
+            log_every=args.log_every,
+            mode=args.loss,
+            on_record=on_record,
+        )
     model.save_pretrained(out)
     info = {
         "train_file": args.train,

@@ -166,3 +166,7 @@ def test_comparison_notebook_runs_all_four_methods():
     assert all(c["outputs"] == [] for c in code)
     text = "".join("".join(c["source"]) for c in code)
     assert 'RUNS = "B,C-text,C-logit,C-combined"' in text and "--runs {RUNS} --seeds {SEEDS}" in text
+    assert text.index("PREFLIGHT PASSED") < text.index("--seeds {SEEDS} --log-every 10")
+    runner = (ROOT / "scripts" / "run_experiments.py").read_text(encoding="utf-8")
+    for option in ["--max-steps", "--limit", "--log-every", "--dev-loss-rows"]:
+        assert option in text and f'"{option}"' in runner

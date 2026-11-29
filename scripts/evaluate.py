@@ -55,8 +55,15 @@ def generate(rows, model, tokenizer, batch_size, device, log=print):
             )
         new = output[:, batch["input_ids"].shape[1] :]
         answers += tokenizer.batch_decode(new, skip_special_tokens=True)
-        if (start // batch_size) % 10 == 0:
-            log(f"{len(answers)}/{len(prompts)} answered in {time.time() - started:.0f}s")
+        if (start // batch_size) % 5 == 0 or len(answers) == len(prompts):
+            elapsed = time.time() - started
+            speed = len(answers) / elapsed if elapsed else 0.0
+            left = (len(prompts) - len(answers)) / speed if speed else 0.0
+            memory = f" | gpu peak {torch.cuda.max_memory_allocated() / 1e9:.2f} GB" if device == "cuda" else ""
+            log(
+                f"{len(answers)}/{len(prompts)} answered in {elapsed:.0f}s | {speed:.1f} rows/s | "
+                f"about {left:.0f}s left{memory}"
+            )
     return answers
 
 
@@ -120,8 +127,14 @@ def main(argv=None):
     rows = read_jsonl(data / f"{args.split}.jsonl")[: args.limit]
     labels = json.loads((data / "labels.json").read_text(encoding="utf-8"))
     model, tokenizer = load_model(args.model, args.adapter, args.dtype)
-    texts = generate(rows, model, tokenizer, args.batch_size, "cuda")
+    print(f"model ready; scoring {len(rows)} {args.split} rows", flush=True)
+    texts = generate(rows, model, tokenizer, args.batch_size, "cuda", log=lambda m: print(m, flush=True))
     result, predictions = report(rows, texts, labels)
+    for row, prediction in list(zip(rows, predictions, strict=True))[:3]:
+        print(
+            f"example: {row['messages'][1]['content']}\n  model: {prediction['raw'][:200]}\n  "
+            f"human: {row['messages'][2]['content']}"
+        )
     info = {
         "run": args.run,
         "split": args.split,
@@ -138,6 +151,8 @@ def main(argv=None):
     with open(out / f"{name}_predictions.jsonl", "w", encoding="utf-8") as f:
         f.writelines(json.dumps(p, ensure_ascii=False) + "\n" for p in predictions)
     print(json.dumps({**info, **result}, indent=1))
+    summary = result["all_rows"]["overall"]
+    print("SCORE " + args.run + " | " + " ".join(f"{k} {v:.3f}" for k, v in summary.items() if k != "rows"))
 
 
 if __name__ == "__main__":

@@ -35,7 +35,7 @@ def plan(runs, seeds):
     ]
 
 
-def commands(job, data, out, max_steps=None, limit=None):
+def commands(job, data, out, max_steps=None, limit=None, log_every=None, dev_loss_rows=None):
     """The steps still needed for one job, as (log name, command) pairs."""
     adapter = Path(out) / "adapters" / job["name"]
     results = Path(out) / "results"
@@ -45,6 +45,10 @@ def commands(job, data, out, max_steps=None, limit=None):
         command += ["--seed", str(job["seed"]), "--out", str(adapter), "--loss", job["loss"]]
         if max_steps:
             command += ["--max-steps", str(max_steps)]
+        if log_every:
+            command += ["--log-every", str(log_every)]
+        if dev_loss_rows:
+            command += ["--dev-loss-rows", str(dev_loss_rows)]
         steps.append(("train", command))
     if not (results / f"{job['name']}_dev.json").exists():
         command = [sys.executable, str(SCRIPTS / "evaluate.py"), "--data", str(data), "--split", "dev"]
@@ -55,7 +59,18 @@ def commands(job, data, out, max_steps=None, limit=None):
     return steps
 
 
-def run_all(jobs, data, out, gpus, max_steps=None, limit=None, execute=subprocess.run, log=print):
+def run_all(
+    jobs,
+    data,
+    out,
+    gpus,
+    max_steps=None,
+    limit=None,
+    execute=subprocess.run,
+    log=print,
+    log_every=None,
+    dev_loss_rows=None,
+):
     """Returns the names of failed jobs."""
     waiting = queue.Queue()
     for job in jobs:
@@ -63,6 +78,7 @@ def run_all(jobs, data, out, gpus, max_steps=None, limit=None, execute=subproces
     logs = Path(out) / "logs"
     logs.mkdir(parents=True, exist_ok=True)
     failed = []
+    finished, began = [], time.time()
 
     def worker(gpu):
         environment = {**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu)}
@@ -71,7 +87,7 @@ def run_all(jobs, data, out, gpus, max_steps=None, limit=None, execute=subproces
                 job = waiting.get_nowait()
             except queue.Empty:
                 return
-            for step, command in commands(job, data, out, max_steps, limit):
+            for step, command in commands(job, data, out, max_steps, limit, log_every, dev_loss_rows):
                 started = time.time()
                 log(f"GPU {gpu}: {job['name']} {step} started")
                 path = logs / f"{job['name']}_{step}.log"
@@ -84,6 +100,9 @@ def run_all(jobs, data, out, gpus, max_steps=None, limit=None, execute=subproces
                     failed.append(job["name"])
                     break
                 log(f"GPU {gpu}: {job['name']} {step} done in {minutes:.1f} min")
+            finished.append(job["name"])
+            spent = (time.time() - began) / 60
+            log(f"progress: {len(finished)}/{len(jobs)} runs ended ({len(failed)} failed) after {spent:.1f} min")
 
     threads = [threading.Thread(target=worker, args=(gpu,)) for gpu in range(gpus)]
     for thread in threads:
@@ -101,6 +120,8 @@ def main(argv=None):
     parser.add_argument("--seeds", default="1,2,3")
     parser.add_argument("--max-steps", type=int, help="quick check: stop training early")
     parser.add_argument("--limit", type=int, help="quick check: score only the first N dev rows")
+    parser.add_argument("--log-every", type=int, default=10, help="training log line every N steps")
+    parser.add_argument("--dev-loss-rows", type=int, help="quick check: fewer dev loss rows")
     args = parser.parse_args(argv)
 
     import torch
@@ -110,7 +131,17 @@ def main(argv=None):
         raise SystemExit("no GPU found: on Kaggle, choose the GPU T4 x2 accelerator")
     jobs = plan(args.runs.split(","), [int(s) for s in args.seeds.split(",")])
     print(f"{len(jobs)} runs on {gpus} GPU(s)", flush=True)
-    failed = run_all(jobs, args.data, args.out, gpus, args.max_steps, args.limit, log=lambda m: print(m, flush=True))
+    failed = run_all(
+        jobs,
+        args.data,
+        args.out,
+        gpus,
+        args.max_steps,
+        args.limit,
+        log=lambda m: print(m, flush=True),
+        log_every=args.log_every,
+        dev_loss_rows=args.dev_loss_rows,
+    )
     if failed:
         raise SystemExit(f"failed: {', '.join(failed)}")
     print("all runs finished")

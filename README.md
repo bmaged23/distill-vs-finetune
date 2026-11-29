@@ -555,6 +555,10 @@ sentences and scores each on dev against human labels.
   an approximation. 28 answers came from a sampled retry.
 - The teacher saw extra tagging rules; the student gets the short prompt.
 - Temperature and weight are starting values, to be tuned on dev only.
+- The notebook first runs a preflight of all four methods (5 steps, 16 dev rows)
+  and starts the full training only if it passes. Training logs loss, the KL and
+  cross-entropy terms, learning rate, gradient norm, speed, time left and GPU
+  memory, and saves them to `metrics.jsonl`.
 
 ### Teacher dataset (built 2026-11-29)
 
