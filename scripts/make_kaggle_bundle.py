@@ -10,12 +10,14 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = ["encoding.py", "evaluate.py", "scoring.py", "teacher.py"]
+SCRIPTS = ["encoding.py", "evaluate.py", "run_experiments.py", "scoring.py", "teacher.py", "train.py"]
+CONFIGS = ["training.json"]
 DATA = ["labels.json", "dev.jsonl", "test.jsonl", "core_train.jsonl", "all_train.jsonl"]
 
 
 def bundle(data_dir, out_path, root=ROOT):
     files = [(root / "scripts" / name, f"scripts/{name}") for name in SCRIPTS]
+    files += [(root / "configs" / name, f"configs/{name}") for name in CONFIGS]
     files += [(Path(data_dir) / name, f"data/{name}") for name in DATA]
     missing = [str(source) for source, _ in files if not source.is_file()]
     if missing:

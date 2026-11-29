@@ -93,12 +93,12 @@ def load_model(model_id, adapter, dtype):
 
     if not torch.cuda.is_available():
         raise SystemExit("no GPU found: on Kaggle, choose the GPU T4 x2 accelerator")
-    tokenizer = AutoTokenizer.from_pretrained(adapter or model_id)
+    tokenizer = AutoTokenizer.from_pretrained(model_id)
     model = AutoModelForCausalLM.from_pretrained(model_id)
     if adapter:
         from peft import PeftModel
 
-        model = PeftModel.from_pretrained(model, adapter)
+        model = PeftModel.from_pretrained(model, adapter).merge_and_unload()
     model = model.to("cuda", getattr(torch, dtype)).eval()
     return model, tokenizer
 

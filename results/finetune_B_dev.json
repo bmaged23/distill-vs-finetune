@@ -1,0 +1,437 @@
+{
+ "split": "dev",
+ "rows": 4066,
+ "runs": {
+  "B_seed1": {
+   "seed": 1,
+   "train_file": "core_train",
+   "train_rows": 4000,
+   "steps": 750,
+   "train_seconds": 3533,
+   "peak_gpu_gb": 4.84,
+   "gpu": "Tesla T4",
+   "versions": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.20.2",
+    "peft": "0.21.2"
+   },
+   "history": [
+    {
+     "step": 0,
+     "dev_loss": 1.1934401943422959
+    },
+    {
+     "step": 250,
+     "epoch": 1,
+     "train_loss": 0.2583102253377438,
+     "dev_loss": 0.16952085774269002
+    },
+    {
+     "step": 500,
+     "epoch": 2,
+     "train_loss": 0.09310487693548203,
+     "dev_loss": 0.1424408006630171
+    },
+    {
+     "step": 750,
+     "epoch": 3,
+     "train_loss": 0.03914014371111989,
+     "dev_loss": 0.1448687042335257
+    }
+   ],
+   "all_rows": {
+    "ar-SA": {
+     "rows": 2033,
+     "valid_rate": 0.9394982784062961,
+     "exact_match": 0.4589276930644368,
+     "intent_accuracy": 0.6876537137235612,
+     "intent_macro_f1": 0.6807717955287488,
+     "slot_f1": 0.5993657505285412
+    },
+    "en-US": {
+     "rows": 2033,
+     "valid_rate": 0.9940973930152484,
+     "exact_match": 0.6227250368912937,
+     "intent_accuracy": 0.8450565666502705,
+     "intent_macro_f1": 0.8269891790694246,
+     "slot_f1": 0.7402723735408561
+    },
+    "overall": {
+     "rows": 4066,
+     "valid_rate": 0.9667978357107723,
+     "exact_match": 0.5408263649778652,
+     "intent_accuracy": 0.7663551401869159,
+     "intent_macro_f1": 0.7540150079176597,
+     "slot_f1": 0.6727456940222898
+    }
+   },
+   "without_flagged": {
+    "ar-SA": {
+     "rows": 1757,
+     "valid_rate": 0.9322709163346613,
+     "exact_match": 0.49345475241889586,
+     "intent_accuracy": 0.7233921457029027,
+     "intent_macro_f1": 0.709459170133631,
+     "slot_f1": 0.6068618193264086
+    },
+    "en-US": {
+     "rows": 2033,
+     "valid_rate": 0.9940973930152484,
+     "exact_match": 0.6227250368912937,
+     "intent_accuracy": 0.8450565666502705,
+     "intent_macro_f1": 0.8269891790694246,
+     "slot_f1": 0.7402723735408561
+    },
+    "overall": {
+     "rows": 3790,
+     "valid_rate": 0.9654353562005277,
+     "exact_match": 0.5627968337730871,
+     "intent_accuracy": 0.7886543535620053,
+     "intent_macro_f1": 0.7770616048148065,
+     "slot_f1": 0.6821237481135959
+    }
+   }
+  },
+  "B_seed2": {
+   "seed": 2,
+   "train_file": "core_train",
+   "train_rows": 4000,
+   "steps": 750,
+   "train_seconds": 3859,
+   "peak_gpu_gb": 4.84,
+   "gpu": "Tesla T4",
+   "versions": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.20.2",
+    "peft": "0.21.2"
+   },
+   "history": [
+    {
+     "step": 0,
+     "dev_loss": 1.1934401943422959
+    },
+    {
+     "step": 250,
+     "epoch": 1,
+     "train_loss": 0.2537626065313816,
+     "dev_loss": 0.16538459338549732
+    },
+    {
+     "step": 500,
+     "epoch": 2,
+     "train_loss": 0.09070018178969622,
+     "dev_loss": 0.14923371127003437
+    },
+    {
+     "step": 750,
+     "epoch": 3,
+     "train_loss": 0.037327466275542974,
+     "dev_loss": 0.1512613664894706
+    }
+   ],
+   "all_rows": {
+    "ar-SA": {
+     "rows": 2033,
+     "valid_rate": 0.9439252336448598,
+     "exact_match": 0.4535169699950812,
+     "intent_accuracy": 0.6832267584849976,
+     "intent_macro_f1": 0.6742914121486641,
+     "slot_f1": 0.5959488272921108
+    },
+    "en-US": {
+     "rows": 2033,
+     "valid_rate": 0.9940973930152484,
+     "exact_match": 0.6242006886374816,
+     "intent_accuracy": 0.839153959665519,
+     "intent_macro_f1": 0.8205199264364693,
+     "slot_f1": 0.7418644482505505
+    },
+    "overall": {
+     "rows": 4066,
+     "valid_rate": 0.9690113133300541,
+     "exact_match": 0.5388588293162814,
+     "intent_accuracy": 0.7611903590752582,
+     "intent_macro_f1": 0.7470250721061293,
+     "slot_f1": 0.6720244929200153
+    }
+   },
+   "without_flagged": {
+    "ar-SA": {
+     "rows": 1757,
+     "valid_rate": 0.9408081957882755,
+     "exact_match": 0.4860557768924303,
+     "intent_accuracy": 0.7182697780307342,
+     "intent_macro_f1": 0.6976825453550688,
+     "slot_f1": 0.6022187004754358
+    },
+    "en-US": {
+     "rows": 2033,
+     "valid_rate": 0.9940973930152484,
+     "exact_match": 0.6242006886374816,
+     "intent_accuracy": 0.839153959665519,
+     "intent_macro_f1": 0.8205199264364693,
+     "slot_f1": 0.7418644482505505
+    },
+    "overall": {
+     "rows": 3790,
+     "valid_rate": 0.9693931398416886,
+     "exact_match": 0.5601583113456464,
+     "intent_accuracy": 0.7831134564643799,
+     "intent_macro_f1": 0.768374304008408,
+     "slot_f1": 0.6810273405136703
+    }
+   }
+  },
+  "B_seed3": {
+   "seed": 3,
+   "train_file": "core_train",
+   "train_rows": 4000,
+   "steps": 750,
+   "train_seconds": 3528,
+   "peak_gpu_gb": 4.84,
+   "gpu": "Tesla T4",
+   "versions": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.20.2",
+    "peft": "0.21.2"
+   },
+   "history": [
+    {
+     "step": 0,
+     "dev_loss": 1.1934401943422959
+    },
+    {
+     "step": 250,
+     "epoch": 1,
+     "train_loss": 0.2657924675345421,
+     "dev_loss": 0.1668754037241403
+    },
+    {
+     "step": 500,
+     "epoch": 2,
+     "train_loss": 0.0925911453217268,
+     "dev_loss": 0.13912003257511135
+    },
+    {
+     "step": 750,
+     "epoch": 3,
+     "train_loss": 0.04000331366807222,
+     "dev_loss": 0.14111345697836872
+    }
+   ],
+   "all_rows": {
+    "ar-SA": {
+     "rows": 2033,
+     "valid_rate": 0.9473684210526315,
+     "exact_match": 0.4461387112641417,
+     "intent_accuracy": 0.6773241515002459,
+     "intent_macro_f1": 0.673602640371313,
+     "slot_f1": 0.6010114453021027
+    },
+    "en-US": {
+     "rows": 2033,
+     "valid_rate": 0.9921298573536645,
+     "exact_match": 0.6148548942449582,
+     "intent_accuracy": 0.839153959665519,
+     "intent_macro_f1": 0.8319359588610479,
+     "slot_f1": 0.7433366238894373
+    },
+    "overall": {
+     "rows": 4066,
+     "valid_rate": 0.9697491392031481,
+     "exact_match": 0.5304968027545499,
+     "intent_accuracy": 0.7582390555828824,
+     "intent_macro_f1": 0.7537431262146345,
+     "slot_f1": 0.6748623383275707
+    }
+   },
+   "without_flagged": {
+    "ar-SA": {
+     "rows": 1757,
+     "valid_rate": 0.9459305634604439,
+     "exact_match": 0.4849174729652817,
+     "intent_accuracy": 0.7194080819578828,
+     "intent_macro_f1": 0.7121449010735641,
+     "slot_f1": 0.6115335868187579
+    },
+    "en-US": {
+     "rows": 2033,
+     "valid_rate": 0.9921298573536645,
+     "exact_match": 0.6148548942449582,
+     "intent_accuracy": 0.839153959665519,
+     "intent_macro_f1": 0.8319359588610479,
+     "slot_f1": 0.7433366238894373
+    },
+    "overall": {
+     "rows": 3790,
+     "valid_rate": 0.970712401055409,
+     "exact_match": 0.5546174142480211,
+     "intent_accuracy": 0.783641160949868,
+     "intent_macro_f1": 0.7810630936639538,
+     "slot_f1": 0.6856270810210877
+    }
+   }
+  }
+ },
+ "config": {
+  "model_id": "Qwen/Qwen3-0.6B",
+  "epochs": 3,
+  "batch_size": 16,
+  "learning_rate": 0.0003,
+  "weight_decay": 0.01,
+  "warmup_share": 0.1,
+  "max_grad_norm": 1.0,
+  "gradient_checkpointing": true,
+  "lora_r": 16,
+  "lora_alpha": 32,
+  "lora_dropout": 0.05,
+  "lora_target_modules": [
+   "q_proj",
+   "k_proj",
+   "v_proj",
+   "o_proj",
+   "gate_proj",
+   "up_proj",
+   "down_proj"
+  ],
+  "dev_loss_rows": 512
+ },
+ "across_seeds": {
+  "all_rows": {
+   "en-US": {
+    "valid_rate": {
+     "mean": 0.9934415477947204,
+     "stdev": 0.0011359572438556
+    },
+    "exact_match": {
+     "mean": 0.6205935399245778,
+     "stdev": 0.0050242837993259735
+    },
+    "intent_accuracy": {
+     "mean": 0.8411214953271028,
+     "stdev": 0.003407871731566864
+    },
+    "intent_macro_f1": {
+     "mean": 0.8264816881223139,
+     "stdev": 0.005724911298509936
+    },
+    "slot_f1": {
+     "mean": 0.7418244818936146,
+     "stdev": 0.0015325160788586029
+    }
+   },
+   "ar-SA": {
+    "valid_rate": {
+     "mean": 0.9435973110345958,
+     "stdev": 0.003945305596168537
+    },
+    "exact_match": {
+     "mean": 0.4528611247745532,
+     "stdev": 0.006419666158534811
+    },
+    "intent_accuracy": {
+     "mean": 0.6827348745696016,
+     "stdev": 0.005182318619209403
+    },
+    "intent_macro_f1": {
+     "mean": 0.6762219493495752,
+     "stdev": 0.003955303633214975
+    },
+    "slot_f1": {
+     "mean": 0.5987753410409182,
+     "stdev": 0.0025824335037092244
+    }
+   },
+   "overall": {
+    "valid_rate": {
+     "mean": 0.9685194294146582,
+     "stdev": 0.0015359070335460925
+    },
+    "exact_match": {
+     "mean": 0.5367273323495655,
+     "stdev": 0.0054847446085186805
+    },
+    "intent_accuracy": {
+     "mean": 0.7619281849483521,
+     "stdev": 0.004108040602186443
+    },
+    "intent_macro_f1": {
+     "mean": 0.7515944020794745,
+     "stdev": 0.003959490146356339
+    },
+    "slot_f1": {
+     "mean": 0.6732108417566253,
+     "stdev": 0.001474996084863912
+    }
+   }
+  },
+  "without_flagged": {
+   "en-US": {
+    "valid_rate": {
+     "mean": 0.9934415477947204,
+     "stdev": 0.0011359572438556
+    },
+    "exact_match": {
+     "mean": 0.6205935399245778,
+     "stdev": 0.0050242837993259735
+    },
+    "intent_accuracy": {
+     "mean": 0.8411214953271028,
+     "stdev": 0.003407871731566864
+    },
+    "intent_macro_f1": {
+     "mean": 0.8264816881223139,
+     "stdev": 0.005724911298509936
+    },
+    "slot_f1": {
+     "mean": 0.7418244818936146,
+     "stdev": 0.0015325160788586029
+    }
+   },
+   "ar-SA": {
+    "valid_rate": {
+     "mean": 0.9396698918611269,
+     "stdev": 0.00690060082696765
+    },
+    "exact_match": {
+     "mean": 0.48814266742553597,
+     "stdev": 0.004635473998433183
+    },
+    "intent_accuracy": {
+     "mean": 0.7203566685638398,
+     "stdev": 0.0026897072431716525
+    },
+    "intent_macro_f1": {
+     "mean": 0.7064288721874213,
+     "stdev": 0.007692656398421521
+    },
+    "slot_f1": {
+     "mean": 0.6068713688735341,
+     "stdev": 0.004657450514244884
+    }
+   },
+   "overall": {
+    "valid_rate": {
+     "mean": 0.9685136323658751,
+     "stdev": 0.002746261213016036
+    },
+    "exact_match": {
+     "mean": 0.5591908531222516,
+     "stdev": 0.004174650584452347
+    },
+    "intent_accuracy": {
+     "mean": 0.7851363236587511,
+     "stdev": 0.003058107062570616
+    },
+    "intent_macro_f1": {
+     "mean": 0.7754996674957227,
+     "stdev": 0.006486993284429321
+    },
+    "slot_f1": {
+     "mean": 0.6829260565494513,
+     "stdev": 0.0024025355988159065
+    }
+   }
+  }
+ }
+}

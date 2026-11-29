@@ -1,0 +1,15 @@
+{
+  "model_id": "Qwen/Qwen3-0.6B",
+  "epochs": 3,
+  "batch_size": 16,
+  "learning_rate": 0.0003,
+  "weight_decay": 0.01,
+  "warmup_share": 0.1,
+  "max_grad_norm": 1.0,
+  "gradient_checkpointing": true,
+  "lora_r": 16,
+  "lora_alpha": 32,
+  "lora_dropout": 0.05,
+  "lora_target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+  "dev_loss_rows": 512
+}

@@ -1,0 +1,109 @@
+"""Train and score several runs, one per GPU at a time. Finished work is skipped when run again.
+
+python run_experiments.py --data DATA_DIR --out OUT_DIR --runs B,E --seeds 1,2,3
+"""
+
+import argparse
+import os
+import queue
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parent
+# Which training file each experiment uses. Distillation runs are added with the teacher labels.
+RUNS = {"B": "core_train", "E": "all_train"}
+
+
+def plan(runs, seeds):
+    unknown = [r for r in runs if r not in RUNS]
+    if unknown:
+        raise SystemExit(f"unknown runs: {', '.join(unknown)}; known: {', '.join(RUNS)}")
+    return [{"name": f"{run}_seed{seed}", "train": RUNS[run], "seed": seed} for run in runs for seed in seeds]
+
+
+def commands(job, data, out, max_steps=None, limit=None):
+    """The steps still needed for one job, as (log name, command) pairs."""
+    adapter = Path(out) / "adapters" / job["name"]
+    results = Path(out) / "results"
+    steps = []
+    if not (adapter / "train_info.json").exists():
+        command = [sys.executable, str(SCRIPTS / "train.py"), "--data", str(data), "--train", job["train"]]
+        command += ["--seed", str(job["seed"]), "--out", str(adapter)]
+        if max_steps:
+            command += ["--max-steps", str(max_steps)]
+        steps.append(("train", command))
+    if not (results / f"{job['name']}_dev.json").exists():
+        command = [sys.executable, str(SCRIPTS / "evaluate.py"), "--data", str(data), "--split", "dev"]
+        command += ["--run", job["name"], "--adapter", str(adapter), "--out", str(results)]
+        if limit:
+            command += ["--limit", str(limit)]
+        steps.append(("evaluate", command))
+    return steps
+
+
+def run_all(jobs, data, out, gpus, max_steps=None, limit=None, execute=subprocess.run, log=print):
+    """Returns the names of failed jobs."""
+    waiting = queue.Queue()
+    for job in jobs:
+        waiting.put(job)
+    logs = Path(out) / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    failed = []
+
+    def worker(gpu):
+        environment = {**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu)}
+        while True:
+            try:
+                job = waiting.get_nowait()
+            except queue.Empty:
+                return
+            for step, command in commands(job, data, out, max_steps, limit):
+                started = time.time()
+                log(f"GPU {gpu}: {job['name']} {step} started")
+                path = logs / f"{job['name']}_{step}.log"
+                with open(path, "w", encoding="utf-8") as output:
+                    code = execute(command, env=environment, stdout=output, stderr=subprocess.STDOUT).returncode
+                minutes = (time.time() - started) / 60
+                if code:
+                    tail = path.read_text(encoding="utf-8", errors="replace")[-1500:]
+                    log(f"GPU {gpu}: {job['name']} {step} FAILED after {minutes:.1f} min\n{tail}")
+                    failed.append(job["name"])
+                    break
+                log(f"GPU {gpu}: {job['name']} {step} done in {minutes:.1f} min")
+
+    threads = [threading.Thread(target=worker, args=(gpu,)) for gpu in range(gpus)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    return failed
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--data", required=True)
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--runs", default="B,E")
+    parser.add_argument("--seeds", default="1,2,3")
+    parser.add_argument("--max-steps", type=int, help="quick check: stop training early")
+    parser.add_argument("--limit", type=int, help="quick check: score only the first N dev rows")
+    args = parser.parse_args(argv)
+
+    import torch
+
+    gpus = torch.cuda.device_count()
+    if not gpus:
+        raise SystemExit("no GPU found: on Kaggle, choose the GPU T4 x2 accelerator")
+    jobs = plan(args.runs.split(","), [int(s) for s in args.seeds.split(",")])
+    print(f"{len(jobs)} runs on {gpus} GPU(s)", flush=True)
+    failed = run_all(jobs, args.data, args.out, gpus, args.max_steps, args.limit, log=lambda m: print(m, flush=True))
+    if failed:
+        raise SystemExit(f"failed: {', '.join(failed)}")
+    print("all runs finished")
+
+
+if __name__ == "__main__":
+    main()

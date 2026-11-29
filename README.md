@@ -7,8 +7,8 @@ This project trains one small model both ways on English and Arabic
 voice-assistant commands, compares the results on the same test set, and
 publishes the better model to Hugging Face.
 
-> **Status:** teacher checked and untrained baseline measured. No model has
-> been trained yet. Items marked *proposed* are not final.
+> **Status:** fine-tuning run B is trained and scored on dev. Run E, teacher
+> labeling and distillation are still to do. Items marked *proposed* are not final.
 
 ## Contents
 
@@ -86,14 +86,16 @@ flowchart LR
 | Teacher rules | `configs/teacher_guide.txt` | Tagging rules for the teacher only | Done |
 | Teacher scoring | `scripts/score_teacher.py` | Compares with human labels, measures tokens | Done |
 | Scores | `scripts/scoring.py` | Metrics shared with the evaluation | Done |
-| Training | `scripts/train.py` | LoRA training of the student | Planned |
+| Training | `scripts/train.py` | LoRA training of one run | Done |
+| Experiment runner | `scripts/run_experiments.py` | Trains and scores runs, one per GPU, and resumes | Done |
+| Training settings | `configs/training.json` | Settings shared by all trained runs | Done |
 | Evaluation | `scripts/evaluate.py` | Scores every student run the same way | Done |
 | Kaggle bundle | `scripts/make_kaggle_bundle.py` | Packs code and data for upload | Done |
 | Model publishing | `scripts/publish_model.py` | Uploads the chosen model and its model card | Planned |
-| Notebooks | `notebooks/` | Run training and evaluation on Kaggle | Baseline written |
+| Notebooks | `notebooks/` | Run training and evaluation on Kaggle | Baseline and run B done |
 | Tests | `tests/` | Checks the code on small made-up examples | Data and teacher code |
 | Automation | `.github/workflows/` | CI and releases | CI done; releases planned |
-| Results | `results/` | Reports, metrics and charts | Data, teacher check, baseline |
+| Results | `results/` | Reports, metrics and charts | Data, teacher check, baseline, run B |
 | Research notes | `docs/task-research.md` | Why tasks were compared | Done |
 
 ## Models
@@ -218,8 +220,11 @@ B and C use the **same 4,000 sentences** (`core_train`).
 If teacher answers are dropped, B and C are also compared on the rows they
 share.
 
-**Training (*proposed* starting values):** LoRA, 3 passes over the data,
-3 random seeds, fp16. Settings are adjusted on the dev split only.
+**Training (starting values in `configs/training.json`, not yet tuned):** LoRA
+rank 16, 3 passes over the data, batch size 16, learning rate 0.0003 with
+warm-up and linear decay, 3 random seeds, fp16 mixed precision, with gradient
+checkpointing to fit GPU memory. Settings are
+adjusted on the dev split only.
 
 ### Fair comparison rules
 
@@ -259,6 +264,24 @@ Untrained `Qwen/Qwen3-0.6B` on a Kaggle T4, 4,066 dev rows
 
 An answer is usable only if it has the right JSON shape, known intent and slot
 names, and slot values found in the sentence. Unusable answers count as wrong.
+
+### Fine-tuned run B on dev (measured 2026-11-29)
+
+`Qwen/Qwen3-0.6B` with a LoRA adapter trained on `core_train` (4,000 rows, human
+labels), 4,066 dev rows. Mean and standard deviation over seeds 1, 2 and 3
+(`results/finetune_B_dev.json`).
+
+| Language | Usable answers | Full answer correct | Intent correct | Intent macro-F1 | Slot F1 |
+|---|---|---|---|---|---|
+| English | 99.3 ± 0.1% | 62.1 ± 0.5% | 84.1 ± 0.3% | 0.826 ± 0.006 | 0.742 ± 0.001 |
+| Arabic | 94.4 ± 0.4% | 45.3 ± 0.6% | 68.3 ± 0.5% | 0.676 ± 0.004 | 0.599 ± 0.003 |
+| Both | 96.9 ± 0.2% | 53.7 ± 0.6% | 76.2 ± 0.4% | 0.752 ± 0.004 | 0.673 ± 0.001 |
+
+Without the 276 flagged Arabic rows: both languages 55.9% full answers and 78.5%
+intents; Arabic 48.8% and 72.0%.
+
+Training took 59 to 64 minutes per seed on one T4, with a peak of 4.8 GB GPU
+memory. The three seeds, with scoring, took 2 hours 30 minutes on two T4s.
 
 ### Test results
 
@@ -312,6 +335,18 @@ Measured on 2026-11-28 with the final rules and 10 sentences per request: about
 limit, as Groq's documentation states. At 200,000 tokens a day that is about
 1,700 labels a day, or 5 to 6 days for 9,000 labels. If cached tokens counted,
 it would take about twice as long. Check your account's limits.
+
+### Fine-tuning run
+
+1. Build the bundle (`python3 scripts/make_kaggle_bundle.py`) and upload it as a
+   **new version** of the private Kaggle dataset.
+2. Import `notebooks/02_finetune.ipynb`, add the dataset, choose **GPU T4 x2**
+   and turn Internet on.
+3. Choose **Save Version, Save & Run All**, so the run continues without the
+   browser. A quick check runs first, then run B with 3 seeds, two at a time.
+4. Download `m6_results.zip` from that version's output.
+
+Run E is much longer and needs its own version that fits Kaggle's session limit.
 
 ## Publishing to Hugging Face
 
@@ -400,7 +435,7 @@ Hugging Face Spaces is another option.
 | M3 | Repository and CI | GitHub repository exists and CI passes | Done |
 | M4 | Teacher check | 100 sentences scored and prompt fixed | Done |
 | M5 | Baseline | Untrained student scored on dev | Done |
-| M6 | **Fine-tuning** | B and E trained with human labels, 3 seeds each | Next |
+| M6 | **Fine-tuning** | B and E trained with human labels, 3 seeds each | In progress |
 | M7 | Teacher labeling | Labels for C and D saved and checked | Planned |
 | M8 | **Distillation** | C and D trained with teacher labels, 3 seeds each | Planned |
 | M9 | **Comparison** | Fine-tuning vs distillation: results table, charts and error analysis | Planned |
