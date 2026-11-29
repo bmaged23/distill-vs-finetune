@@ -14,6 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import encoding  # noqa: E402
 import scoring  # noqa: E402
+import student  # noqa: E402
 import teacher  # noqa: E402
 
 MAX_NEW_TOKENS = 160  # the longest expected answer is 84 tokens
@@ -89,12 +90,10 @@ def report(rows, texts, labels):
 
 def load_model(model_id, adapter, dtype):
     import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer
 
     if not torch.cuda.is_available():
         raise SystemExit("no GPU found: on Kaggle, choose the GPU T4 x2 accelerator")
-    tokenizer = AutoTokenizer.from_pretrained(model_id)
-    model = AutoModelForCausalLM.from_pretrained(model_id)
+    model, tokenizer = student.load(model_id)
     if adapter:
         from peft import PeftModel
 
@@ -109,12 +108,13 @@ def main(argv=None):
     parser.add_argument("--split", default="dev", help="file name without .jsonl, for example dev or test")
     parser.add_argument("--run", required=True, help="name used for the output files, for example baseline")
     parser.add_argument("--out", required=True)
-    parser.add_argument("--model", default="Qwen/Qwen3-0.6B")
+    parser.add_argument("--model", help="defaults to the model in configs/training.json")
     parser.add_argument("--adapter", help="folder of a trained LoRA adapter")
     parser.add_argument("--dtype", default="float16", choices=["float16", "float32"])
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--limit", type=int, help="score only the first N rows, for a quick check")
     args = parser.parse_args(argv)
+    args.model = args.model or student.default_model_id()
 
     data = Path(args.data)
     rows = read_jsonl(data / f"{args.split}.jsonl")[: args.limit]

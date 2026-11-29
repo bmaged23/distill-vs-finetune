@@ -19,6 +19,11 @@ class StopLabeling(Exception):
     """Labeling cannot continue now; finished work is already saved."""
 
 
+def with_guide(prompt, guide):
+    """Extra tagging rules for the teacher only; the student's prompt stays unchanged."""
+    return f"{prompt}\n\n{guide.strip()}" if guide.strip() else prompt
+
+
 def build_messages(system_prompt, utterances):
     """Only the instructions and sentences are sent, never the human labels."""
     if len(utterances) == 1:

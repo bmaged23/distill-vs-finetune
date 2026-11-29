@@ -1,0 +1,308 @@
+{
+ "set": "teacher_check",
+ "date": "2026-11-29",
+ "tests": {
+  "9b_nocache": {
+   "cost": {
+    "wall_seconds": 929.4,
+    "session_hours": 0.2582,
+    "total_energy_wh": 18.27,
+    "gpus": {
+     "0": {
+      "samples": 184,
+      "mean_utilisation_percent": 18.5,
+      "peak_memory_gb": 14.06,
+      "mean_power_w": 35.7,
+      "energy_wh": 9.2
+     },
+     "1": {
+      "samples": 184,
+      "mean_utilisation_percent": 18.0,
+      "peak_memory_gb": 14.06,
+      "mean_power_w": 35.1,
+      "energy_wh": 9.07
+     }
+    },
+    "model": "Qwen/Qwen3.5-9B",
+    "succeeded": true,
+    "projected_hours_5200": 1.85
+   },
+   "scores": {
+    "ar-SA": {
+     "rows": 50,
+     "valid_rate": 1.0,
+     "exact_match": 0.46,
+     "intent_accuracy": 0.8,
+     "intent_macro_f1": 0.75,
+     "slot_f1": 0.49382716049382713
+    },
+    "en-US": {
+     "rows": 50,
+     "valid_rate": 1.0,
+     "exact_match": 0.5,
+     "intent_accuracy": 0.88,
+     "intent_macro_f1": 0.848,
+     "slot_f1": 0.574468085106383
+    }
+   },
+   "overall": {
+    "rows": 100,
+    "valid_rate": 1.0,
+    "exact_match": 0.48,
+    "intent_accuracy": 0.84,
+    "intent_macro_f1": 0.8006568144499179,
+    "slot_f1": 0.5371428571428571
+   },
+   "retried": 2,
+   "invalid_reasons": {},
+   "info": {
+    "model": "Qwen/Qwen3.5-9B",
+    "revision": null,
+    "dtype": "float16",
+    "tensor_parallel_size": 2,
+    "max_model_len": 4096,
+    "gpu_memory_utilization": 0.9,
+    "enable_prefix_caching": false,
+    "attention_backend": "TRITON_ATTN",
+    "language_model_only": true,
+    "seed": 42,
+    "rows_labeled_now": 100,
+    "load_seconds": 793.6,
+    "warmup_seconds": 0.1,
+    "label_seconds": 112.7,
+    "seconds_per_row": 1.127,
+    "rows_per_second": 0.89,
+    "generate_seconds": 111.9,
+    "input_tokens": 162652,
+    "cached_tokens": 0,
+    "output_tokens": 2064,
+    "versions": {
+     "vllm": "0.34.0",
+     "torch": "2.14.0+cu130",
+     "transformers": "5.22.2"
+    }
+   }
+  },
+  "9b_cache": {
+   "cost": {
+    "wall_seconds": 196.1,
+    "session_hours": 0.0545,
+    "total_energy_wh": 4.72,
+    "gpus": {
+     "0": {
+      "samples": 39,
+      "mean_utilisation_percent": 44.2,
+      "peak_memory_gb": 13.55,
+      "mean_power_w": 42.7,
+      "energy_wh": 2.33
+     },
+     "1": {
+      "samples": 39,
+      "mean_utilisation_percent": 45.7,
+      "peak_memory_gb": 13.55,
+      "mean_power_w": 43.8,
+      "energy_wh": 2.39
+     }
+    },
+    "model": "Qwen/Qwen3.5-9B",
+    "succeeded": true,
+    "projected_hours_5200": 0.62
+   },
+   "scores": {
+    "ar-SA": {
+     "rows": 50,
+     "valid_rate": 1.0,
+     "exact_match": 0.46,
+     "intent_accuracy": 0.8,
+     "intent_macro_f1": 0.75,
+     "slot_f1": 0.5185185185185185
+    },
+    "en-US": {
+     "rows": 50,
+     "valid_rate": 1.0,
+     "exact_match": 0.5,
+     "intent_accuracy": 0.88,
+     "intent_macro_f1": 0.848,
+     "slot_f1": 0.574468085106383
+    }
+   },
+   "overall": {
+    "rows": 100,
+    "valid_rate": 1.0,
+    "exact_match": 0.48,
+    "intent_accuracy": 0.84,
+    "intent_macro_f1": 0.8006568144499179,
+    "slot_f1": 0.5485714285714286
+   },
+   "retried": 2,
+   "invalid_reasons": {},
+   "info": {
+    "model": "Qwen/Qwen3.5-9B",
+    "revision": null,
+    "dtype": "float16",
+    "tensor_parallel_size": 2,
+    "max_model_len": 4096,
+    "gpu_memory_utilization": 0.9,
+    "enable_prefix_caching": true,
+    "attention_backend": "TRITON_ATTN",
+    "language_model_only": true,
+    "seed": 42,
+    "rows_labeled_now": 100,
+    "load_seconds": 144.3,
+    "warmup_seconds": 0.2,
+    "label_seconds": 40.0,
+    "seconds_per_row": 0.4,
+    "rows_per_second": 2.5,
+    "generate_seconds": 39.5,
+    "input_tokens": 162652,
+    "cached_tokens": 116352,
+    "output_tokens": 2064,
+    "versions": {
+     "vllm": "0.34.0",
+     "torch": "2.14.0+cu130",
+     "transformers": "5.22.2"
+    }
+   }
+  },
+  "qwen3_8b": {
+   "cost": {
+    "wall_seconds": 276.7,
+    "session_hours": 0.0769,
+    "total_energy_wh": 5.71,
+    "gpus": {
+     "0": {
+      "samples": 55,
+      "mean_utilisation_percent": 16.4,
+      "peak_memory_gb": 13.62,
+      "mean_power_w": 36.9,
+      "energy_wh": 2.84
+     },
+     "1": {
+      "samples": 55,
+      "mean_utilisation_percent": 15.2,
+      "peak_memory_gb": 13.62,
+      "mean_power_w": 37.4,
+      "energy_wh": 2.87
+     }
+    },
+    "model": "Qwen/Qwen3-8B",
+    "succeeded": true,
+    "projected_hours_5200": 0.35
+   },
+   "scores": {
+    "ar-SA": {
+     "rows": 50,
+     "valid_rate": 0.96,
+     "exact_match": 0.32,
+     "intent_accuracy": 0.68,
+     "intent_macro_f1": 0.63,
+     "slot_f1": 0.43478260869565216
+    },
+    "en-US": {
+     "rows": 50,
+     "valid_rate": 1.0,
+     "exact_match": 0.46,
+     "intent_accuracy": 0.82,
+     "intent_macro_f1": 0.7746666666666667,
+     "slot_f1": 0.5794392523364486
+    }
+   },
+   "overall": {
+    "rows": 100,
+    "valid_rate": 0.98,
+    "exact_match": 0.39,
+    "intent_accuracy": 0.75,
+    "intent_macro_f1": 0.7214559386973179,
+    "slot_f1": 0.5125628140703518
+   },
+   "retried": 4,
+   "invalid_reasons": {
+    "unknown slot name": 1,
+    "slot value not in sentence": 1
+   },
+   "info": {
+    "model": "Qwen/Qwen3-8B",
+    "revision": null,
+    "dtype": "float16",
+    "tensor_parallel_size": 2,
+    "max_model_len": 4096,
+    "gpu_memory_utilization": 0.9,
+    "enable_prefix_caching": true,
+    "attention_backend": "TRITON_ATTN",
+    "language_model_only": true,
+    "seed": 42,
+    "max_logprobs": 50,
+    "rows_labeled_now": 100,
+    "load_seconds": 246.5,
+    "warmup_seconds": 2.1,
+    "label_seconds": 19.2,
+    "seconds_per_row": 0.192,
+    "rows_per_second": 5.21,
+    "generate_seconds": 18.3,
+    "input_tokens": 163545,
+    "cached_tokens": 158208,
+    "output_tokens": 2400,
+    "top_logprobs": 50,
+    "probability_rows": 98,
+    "probability_bytes": 1954489,
+    "versions": {
+     "vllm": "0.34.0",
+     "torch": "2.14.0+cu130",
+     "transformers": "5.22.2"
+    }
+   }
+  },
+  "gemma31b": {
+   "cost": {
+    "wall_seconds": 332.5,
+    "session_hours": 0.0923,
+    "total_energy_wh": 5.87,
+    "gpus": {
+     "0": {
+      "samples": 66,
+      "mean_utilisation_percent": 4.9,
+      "peak_memory_gb": 13.64,
+      "mean_power_w": 31.7,
+      "energy_wh": 2.92
+     },
+     "1": {
+      "samples": 66,
+      "mean_utilisation_percent": 5.3,
+      "peak_memory_gb": 13.64,
+      "mean_power_w": 31.9,
+      "energy_wh": 2.95
+     }
+    },
+    "model": "google/gemma-4-31B-it-qat-w4a16-ct",
+    "succeeded": false
+   },
+   "error": "Triton kernel needs 98304 bytes of shared memory; the T4 limit is 65536"
+  },
+  "qwen27b": {
+   "cost": {
+    "wall_seconds": 613.7,
+    "session_hours": 0.1705,
+    "total_energy_wh": 11.12,
+    "gpus": {
+     "0": {
+      "samples": 122,
+      "mean_utilisation_percent": 3.9,
+      "peak_memory_gb": 12.35,
+      "mean_power_w": 33.2,
+      "energy_wh": 5.66
+     },
+     "1": {
+      "samples": 122,
+      "mean_utilisation_percent": 3.9,
+      "peak_memory_gb": 12.35,
+      "mean_power_w": 32.0,
+      "energy_wh": 5.46
+     }
+    },
+    "model": "cyankiwi/Qwen3.8-27B-AWQ-INT4",
+    "succeeded": false
+   },
+   "error": "max_num_seqs (256) exceeds the available Mamba cache blocks (85)"
+  }
+ }
+}

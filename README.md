@@ -7,8 +7,9 @@ This project trains one small model both ways on English and Arabic
 voice-assistant commands, compares the results on the same test set, and
 publishes the better model to Hugging Face.
 
-> **Status:** fine-tuning run B is trained and scored on dev. Run E, teacher
-> labeling and distillation are still to do. Items marked *proposed* are not final.
+> **Status:** on 2026-11-29 the models changed to teacher `Qwen3.5-9B` and
+> student `Qwen3.5-0.8B`, so that logit distillation is possible. The baseline and
+> run B must be repeated; earlier results for `Qwen3-0.6B` are kept below. Items marked *proposed* are not final.
 
 ## Contents
 
@@ -50,10 +51,13 @@ The data is text only. There is no audio or speech recognition.
 | **Fine-tuning** | The student learns from human labels |
 | **Distillation** | The student learns from the teacher's labels |
 
-Distillation here is **response-based**: the training method is the same as
-fine-tuning, and only the source of the labels changes. The teacher is used
-through an API that returns text, so training on its internal probabilities
-(logit distillation) is out of scope.
+Two kinds of distillation are planned:
+
+- **Text (response-based):** the student learns the teacher's written answers.
+- **Logit-based:** the student learns the teacher's probabilities for the answer
+  tokens, compared with KL divergence, alone or combined with the text loss.
+  This needs identical token IDs, which `Qwen3.5-9B` and `Qwen3.5-0.8B` have.
+  *Not built yet.*
 
 ## How it works
 
@@ -61,7 +65,7 @@ through an API that returns text, so training on its internal probabilities
 flowchart LR
     raw[MASSIVE<br/>English + Arabic] --> clean[Clean and split]
     clean --> human[Human labels]
-    clean --> teacher[Teacher labels<br/>gpt-oss-120b]
+    clean --> teacher[Teacher labels<br/>Qwen3.5-9B]
     human --> ft[Fine-tuned student]
     teacher --> kd[Distilled student]
     ft --> pick[Choose on dev set]
@@ -102,12 +106,16 @@ flowchart LR
 
 | Role | Model | License | Runs on |
 |---|---|---|---|
-| Student | [`Qwen/Qwen3-0.6B`](https://huggingface.co/Qwen/Qwen3-0.6B) | Apache 2.0 | Kaggle GPU (T4) |
-| Teacher | [`openai/gpt-oss-120b`](https://huggingface.co/openai/gpt-oss-120b) | Apache 2.0 | Groq API |
+| Student | [`Qwen/Qwen3.5-0.8B`](https://huggingface.co/Qwen/Qwen3.5-0.8B) | Apache 2.0 | Kaggle GPU (T4) |
+| Teacher | [`Qwen/Qwen3.5-9B`](https://huggingface.co/Qwen/Qwen3.5-9B) | Apache 2.0 | Kaggle, two T4s, vLLM |
 
-- The student is small, text-only and simple to set up.
-- The teacher was listed by Groq as a production model on 2026-11-28.
-- Either model can be changed in `configs/models.yaml`.
+- Both are Qwen3.5 models with the same tokenizer. Only their text part is used.
+- The student has 24 layers; 18 use linear attention. A 60-step check on one T4
+  measured about 8.9 seconds per step (about 1.9 hours per seed for run B) with
+  7.4 GB peak memory, using the slower reference kernels
+  (`results/speed_check_qwen3.5-0.8b.json`).
+- The teacher was chosen on 100 dev sentences (84% intents correct with vLLM).
+  `openai/gpt-oss-120b` on Groq was used for the first teacher check (87%).
 
 ## Data
 
@@ -251,10 +259,10 @@ adjusted on the dev split only.
   also compared with it on those same rows.
 - Always guessing the most common intent scores 7.0% intent accuracy.
 
-### Baseline on dev (measured 2026-11-28)
+### Baseline on dev, earlier student `Qwen3-0.6B` (2026-11-28)
 
 Untrained `Qwen/Qwen3-0.6B` on a Kaggle T4, 4,066 dev rows
-(`results/baseline_dev.json`). The run took about 30 minutes.
+(`results/qwen3-0.6b_baseline_dev.json`). The run took about 30 minutes.
 
 | Language | Usable answers | Full answer correct | Intent correct | Intent macro-F1 | Slot F1 |
 |---|---|---|---|---|---|
@@ -265,11 +273,11 @@ Untrained `Qwen/Qwen3-0.6B` on a Kaggle T4, 4,066 dev rows
 An answer is usable only if it has the right JSON shape, known intent and slot
 names, and slot values found in the sentence. Unusable answers count as wrong.
 
-### Fine-tuned run B on dev (measured 2026-11-29)
+### Fine-tuned run B on dev, earlier student `Qwen3-0.6B` (2026-11-29)
 
 `Qwen/Qwen3-0.6B` with a LoRA adapter trained on `core_train` (4,000 rows, human
 labels), 4,066 dev rows. Mean and standard deviation over seeds 1, 2 and 3
-(`results/finetune_B_dev.json`).
+(`results/qwen3-0.6b_finetune_B_dev.json`).
 
 | Language | Usable answers | Full answer correct | Intent correct | Intent macro-F1 | Slot F1 |
 |---|---|---|---|---|---|
@@ -434,7 +442,7 @@ Hugging Face Spaces is another option.
 | M2 | Preprocessing | Prompts, targets and subsets are built and tested | Done |
 | M3 | Repository and CI | GitHub repository exists and CI passes | Done |
 | M4 | Teacher check | 100 sentences scored and prompt fixed | Done |
-| M5 | Baseline | Untrained student scored on dev | Done |
+| M5 | Baseline | Untrained student scored on dev | Repeat for the new student |
 | M6 | **Fine-tuning** | B and E trained with human labels, 3 seeds each | In progress |
 | M7 | Teacher labeling | Labels for C and D saved and checked | Planned |
 | M8 | **Distillation** | C and D trained with teacher labels, 3 seeds each | Planned |
@@ -487,6 +495,62 @@ uv run --no-project --python 3.12 --with transformers --with jinja2 \
 
 **Keys:** for local runs, copy `.env.example` to `.env` and add them there.
 Never put a key in a notebook or commit `.env`.
+
+### Open teacher comparison (measured 2026-11-29)
+
+Because the API limit makes labeling slow, `notebooks/03_teacher_check.ipynb`
+compares `Qwen/Qwen3.5-4B` and `Qwen/Qwen3.5-9B` on Kaggle on the same 100 check
+sentences and rules (`scripts/label_local.py`). The better one becomes the
+teacher if its scores are close to the Groq teacher's.
+
+| Teacher, same 100 dev sentences | Intent correct | Full answer correct | Slot F1 | Seconds per sentence | Load |
+|---|---|---|---|---|---|
+| `openai/gpt-oss-120b` (Groq) | 87% | 52% | 0.51 | - | - |
+| `Qwen/Qwen3.5-9B` | 83% | 48% | 0.53 | 2.6 | 160 s |
+| `Qwen/Qwen3.5-4B` | 68% | 36% | 0.46 | 1.9 | 67 s |
+
+Intent accuracy for Qwen3.5-9B was 88% in English and 78% in Arabic; for 4B,
+82% and 54%. The whole Kaggle run took 743 seconds on two T4s, at no money cost.
+Projected GPU session time for 5,200 sentences with 9B: about 3.8 hours
+(`results/teacher_local_check.json`). One hundred sentences is a small sample.
+
+### vLLM speed test (measured 2026-11-29)
+
+`notebooks/04_vllm_test.ipynb` is the last test before labeling. It runs
+Qwen3.5-9B with vLLM on the 100 check sentences, without and with prefix
+caching, then checks `google/gemma-4-31B-it-qat-w4a16-ct` and
+`cyankiwi/Qwen3.8-27B-AWQ-INT4` (a community 4-bit build) on 10 sentences. Ten
+sentences measure speed and fit, not accuracy. It also runs `Qwen/Qwen3-8B`, whose
+token IDs match the student's, on 100 sentences and saves its 50 most likely
+tokens at each answer position, to prepare logit distillation. FlashAttention-2 does not support
+the T4, so vLLM's Triton attention is used.
+
+| Teacher setup, same 100 sentences | Intent correct | Full answer correct | Seconds per sentence |
+|---|---|---|---|
+| Qwen3.5-9B, transformers (earlier run) | 83% | 48% | 2.61 |
+| Qwen3.5-9B, vLLM, no prefix caching | 84% | 48% | 1.13 |
+| Qwen3.5-9B, vLLM, prefix caching | 84% | 48% | 0.40 |
+| Qwen3-8B, vLLM, prefix caching | 75% | 39% | 0.19 |
+
+Qwen3-8B saved top-50 probabilities for 98 usable answers (1.95 MB). Gemma 4 31B
+and Qwen3.8 27B failed to start on two T4s with these settings
+(`results/teacher_vllm_test.json`).
+
+### Teacher dataset (built 2026-11-29)
+
+`Qwen/Qwen3.5-9B` labeled the data with vLLM on two T4s
+(`notebooks/06_teacher_dataset.ipynb`, `results/teacher_dataset.json`).
+
+| Set | Rows | Usable | Intent correct | Full answer correct | Slot F1 |
+|---|---|---|---|---|---|
+| Confirmation (dev) | 100 | 99.0% | 82.0% | 45.0% | 0.512 |
+| Training (`core_train`) | 4,000 | 98.6% | 77.7% | 42.6% | 0.514 |
+| Teacher test | 1,000 | 99.4% | 74.5% | 38.9% | 0.486 |
+
+The training dataset has 3,945 usable rows (1,997 English, 1,948 Arabic), all 60
+intents, and the top 50 token probabilities at 80,406 answer positions. It stays
+out of Git. The teacher test score is the unbiased one: the small check sets gave
+higher figures.
 
 ### Teacher check
 

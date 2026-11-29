@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import encoding  # noqa: E402
+import student  # noqa: E402
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "configs" / "training.json"
 
@@ -91,7 +92,7 @@ def mean_loss(model, items, size, pad_id, device, amp):
     return total / tokens
 
 
-def train(model, tokenizer, train_rows, dev_rows, config, seed, device, amp, max_steps=None, log=print):
+def train(model, tokenizer, train_rows, dev_rows, config, seed, device, amp, max_steps=None, log=print, log_every=50):
     """Train in place and return what happened."""
     import torch
 
@@ -134,7 +135,7 @@ def train(model, tokenizer, train_rows, dev_rows, config, seed, device, amp, max
                 schedule.step()
             losses.append(loss.item())
             step += 1
-            if step % 50 == 0:
+            if step % log_every == 0:
                 log(f"step {step}/{total} loss {loss.item():.4f} ({time.time() - started:.0f}s)")
         if losses:
             record = {
@@ -171,6 +172,7 @@ def main(argv=None):
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--config", default=DEFAULT_CONFIG)
     parser.add_argument("--max-steps", type=int, help="stop early, for a quick check")
+    parser.add_argument("--log-every", type=int, default=50, help="print progress every N steps")
     parser.add_argument("--no-amp", action="store_true", help="train in full precision")
     args = parser.parse_args(argv)
 
@@ -187,11 +189,21 @@ def main(argv=None):
     random.seed(args.seed)
     torch.manual_seed(args.seed)
     torch.cuda.manual_seed_all(args.seed)
-    tokenizer = transformers.AutoTokenizer.from_pretrained(config["model_id"])
-    model = transformers.AutoModelForCausalLM.from_pretrained(config["model_id"])
+    model, tokenizer = student.load(config["model_id"])
     model = add_lora(model.to("cuda", torch.float32), config)
 
-    result = train(model, tokenizer, train_rows, dev_rows, config, args.seed, "cuda", not args.no_amp, args.max_steps)
+    result = train(
+        model,
+        tokenizer,
+        train_rows,
+        dev_rows,
+        config,
+        args.seed,
+        "cuda",
+        not args.no_amp,
+        args.max_steps,
+        log_every=args.log_every,
+    )
     out = Path(args.out)
     model.save_pretrained(out)
     info = {

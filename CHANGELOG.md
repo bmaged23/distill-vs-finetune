@@ -14,6 +14,17 @@
 - Baseline results for the untrained student on the dev split.
 - LoRA training, experiment runner and the fine-tuning notebook.
 - Fine-tuning results for run B (3 seeds) on the dev split.
+- GPU teacher labeling and a notebook comparing two open teacher models.
+- GPU time, memory, power and token measurement for the comparison.
+- Comparison results for Qwen3.5-4B and 9B.
+- vLLM test results: speed, accuracy and saved probabilities.
+- Changed the student to Qwen3.5-0.8B and the labeling teacher to Qwen3.5-9B.
+- A short speed check notebook for the new student.
+- Teacher dataset builder and labeling notebook with probability saving per chunk.
+- Teacher-labeled training dataset: results recorded.
+- vLLM labeler and a speed test, including two quantized larger models.
+- Qwen3-8B test that saves top-50 token probabilities for logit distillation.
+- The vLLM notebook links libcuda, which vLLM needs to compile kernels on Kaggle.
 
 ### Fixed
 

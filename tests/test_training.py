@@ -62,6 +62,7 @@ def test_runner_uses_gpus_skips_finished_work_and_reports_failures(tmp_path):
 def test_settings_and_bundle_are_complete():
     config = json.loads((ROOT / "configs" / "training.json").read_text(encoding="utf-8"))
     source = (ROOT / "scripts" / "train.py").read_text(encoding="utf-8")
+    source += (ROOT / "scripts" / "student.py").read_text(encoding="utf-8")
     assert all(f'"{key}"' in source for key in config)
     assert {"train.py", "run_experiments.py"} <= set(make_kaggle_bundle.SCRIPTS)
     assert {f"{name}.jsonl" for name in run_experiments.RUNS.values()} <= set(make_kaggle_bundle.DATA)
@@ -74,3 +75,34 @@ def test_finetune_notebook_is_clean():
     sources = ["".join(c["source"]) for c in code]
     removal = next(i for i, s in enumerate(sources) if "uninstall -y -q torchao" in s)
     assert removal < next(i for i, s in enumerate(sources) if "run_experiments.py" in s and "--runs" in s)
+
+
+def test_lora_targets_cover_the_language_layers_only():
+    import re
+
+    import student
+
+    config = json.loads((ROOT / "configs" / "training.json").read_text(encoding="utf-8"))
+    pattern = re.compile(config["lora_target_modules"])
+    wanted = [
+        "model.language_model.layers.0.self_attn.q_proj",
+        "model.language_model.layers.3.mlp.up_proj",
+        "model.language_model.layers.1.linear_attn.in_proj_qkv",
+        "model.language_model.layers.1.linear_attn.out_proj",
+        "model.layers.0.self_attn.o_proj",
+    ]
+    skipped = ["model.visual.blocks.0.attn.proj", "model.visual.blocks.0.attn.qkv", "lm_head"]
+    assert all(pattern.fullmatch(name) for name in wanted)
+    assert not any(pattern.fullmatch(name) for name in skipped)
+    assert student.default_model_id() == config["model_id"] == "Qwen/Qwen3.5-0.8B"
+    assert "student.py" in make_kaggle_bundle.SCRIPTS
+
+
+def test_speed_check_notebook_uses_real_options():
+    notebook = json.loads((ROOT / "notebooks" / "05_speed_check.ipynb").read_text(encoding="utf-8"))
+    code = [c for c in notebook["cells"] if c["cell_type"] == "code"]
+    assert code and all(c["outputs"] == [] for c in code)
+    text = "".join("".join(c["source"]) for c in code)
+    scripts = "".join((ROOT / "scripts" / n).read_text(encoding="utf-8") for n in ["train.py", "evaluate.py"])
+    for option in ["--max-steps", "--log-every", "--limit", "--adapter"]:
+        assert option in text and f'"{option}"' in scripts

@@ -1,0 +1,165 @@
+{
+ "rows": 100,
+ "set": "teacher_check",
+ "date": "2026-11-29",
+ "kaggle_run_seconds": 743.3,
+ "models": {
+  "Qwen/Qwen3.5-4B": {
+   "scores": {
+    "ar-SA": {
+     "rows": 50,
+     "valid_rate": 0.98,
+     "exact_match": 0.32,
+     "intent_accuracy": 0.54,
+     "intent_macro_f1": 0.4613333333333333,
+     "slot_f1": 0.4358974358974359
+    },
+    "en-US": {
+     "rows": 50,
+     "valid_rate": 0.98,
+     "exact_match": 0.4,
+     "intent_accuracy": 0.82,
+     "intent_macro_f1": 0.7746666666666667,
+     "slot_f1": 0.48
+    }
+   },
+   "overall": {
+    "rows": 100,
+    "valid_rate": 0.98,
+    "exact_match": 0.36,
+    "intent_accuracy": 0.68,
+    "intent_macro_f1": 0.6316091954022989,
+    "slot_f1": 0.4606741573033708
+   },
+   "retried": 3,
+   "invalid_reasons": {
+    "unknown slot name": 1,
+    "slot value not in sentence": 1
+   },
+   "cost": {
+    "wall_seconds": 271.4,
+    "session_hours": 0.0754,
+    "total_energy_wh": 6.18,
+    "gpus": {
+     "0": {
+      "samples": 54,
+      "mean_utilisation_percent": 34.9,
+      "peak_memory_gb": 9.44,
+      "mean_power_w": 43.9,
+      "energy_wh": 3.31
+     },
+     "1": {
+      "samples": 54,
+      "mean_utilisation_percent": 28.4,
+      "peak_memory_gb": 6.94,
+      "mean_power_w": 38.1,
+      "energy_wh": 2.87
+     }
+    },
+    "succeeded": true,
+    "load_and_label": {
+     "model": "Qwen/Qwen3.5-4B",
+     "dtype": "float16",
+     "batch_size": 4,
+     "rows_labeled_now": 100,
+     "load_seconds": 67,
+     "label_seconds": 193,
+     "seconds_per_row": 1.93,
+     "input_tokens": 164257,
+     "output_tokens": 2295,
+     "peak_gpu_gb": [
+      7.64,
+      5.16
+     ],
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "transformers": "5.20.2"
+     }
+    },
+    "projected_hours": {
+     "4000": 2.17,
+     "5200": 2.81,
+     "9200": 4.95
+    }
+   }
+  },
+  "Qwen/Qwen3.5-9B": {
+   "scores": {
+    "ar-SA": {
+     "rows": 50,
+     "valid_rate": 0.98,
+     "exact_match": 0.46,
+     "intent_accuracy": 0.78,
+     "intent_macro_f1": 0.7366666666666667,
+     "slot_f1": 0.475
+    },
+    "en-US": {
+     "rows": 50,
+     "valid_rate": 1.0,
+     "exact_match": 0.5,
+     "intent_accuracy": 0.88,
+     "intent_macro_f1": 0.848,
+     "slot_f1": 0.574468085106383
+    }
+   },
+   "overall": {
+    "rows": 100,
+    "valid_rate": 0.99,
+    "exact_match": 0.48,
+    "intent_accuracy": 0.83,
+    "intent_macro_f1": 0.7954844006568145,
+    "slot_f1": 0.5287356321839081
+   },
+   "retried": 1,
+   "invalid_reasons": {
+    "slot value not in sentence": 1
+   },
+   "cost": {
+    "wall_seconds": 432.0,
+    "session_hours": 0.12,
+    "total_energy_wh": 10.69,
+    "gpus": {
+     "0": {
+      "samples": 72,
+      "mean_utilisation_percent": 38.8,
+      "peak_memory_gb": 14.04,
+      "mean_power_w": 46.0,
+      "energy_wh": 5.52
+     },
+     "1": {
+      "samples": 72,
+      "mean_utilisation_percent": 33.9,
+      "peak_memory_gb": 13.12,
+      "mean_power_w": 43.1,
+      "energy_wh": 5.17
+     }
+    },
+    "succeeded": true,
+    "load_and_label": {
+     "model": "Qwen/Qwen3.5-9B",
+     "dtype": "float16",
+     "batch_size": 4,
+     "rows_labeled_now": 100,
+     "load_seconds": 160,
+     "label_seconds": 261,
+     "seconds_per_row": 2.61,
+     "input_tokens": 161056,
+     "output_tokens": 2146,
+     "peak_gpu_gb": [
+      11.81,
+      10.84
+     ],
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "transformers": "5.20.2"
+     }
+    },
+    "projected_hours": {
+     "4000": 2.95,
+     "5200": 3.82,
+     "9200": 6.72
+    }
+   }
+  }
+ }
+}

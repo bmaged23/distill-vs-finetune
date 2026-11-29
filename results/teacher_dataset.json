@@ -1,0 +1,173 @@
+{
+ "date": "2026-11-29",
+ "cost": {
+  "wall_seconds": 2840.8,
+  "session_hours": 0.7891,
+  "total_energy_wh": 87.29,
+  "gpus": {
+   "0": {
+    "samples": 556,
+    "mean_utilisation_percent": 74.4,
+    "peak_memory_gb": 14.06,
+    "mean_power_w": 55.2,
+    "energy_wh": 43.6
+   },
+   "1": {
+    "samples": 556,
+    "mean_utilisation_percent": 73.8,
+    "peak_memory_gb": 14.06,
+    "mean_power_w": 55.4,
+    "energy_wh": 43.69
+   }
+  },
+  "succeeded": true,
+  "vllm_install_seconds": 83.6
+ },
+ "confirm": {
+  "rows_in_input": 100,
+  "rows_labeled": 100,
+  "scores": {
+   "ar-SA": {
+    "rows": 50,
+    "valid_rate": 0.98,
+    "exact_match": 0.52,
+    "intent_accuracy": 0.82,
+    "intent_macro_f1": 0.7813333333333334,
+    "slot_f1": 0.5897435897435898
+   },
+   "en-US": {
+    "rows": 50,
+    "valid_rate": 1.0,
+    "exact_match": 0.38,
+    "intent_accuracy": 0.82,
+    "intent_macro_f1": 0.79,
+    "slot_f1": 0.4418604651162791
+   }
+  },
+  "overall": {
+   "rows": 100,
+   "valid_rate": 0.99,
+   "exact_match": 0.45,
+   "intent_accuracy": 0.82,
+   "intent_macro_f1": 0.7990421455938697,
+   "slot_f1": 0.5121951219512195
+  },
+  "retried": 1,
+  "invalid_reasons": {
+   "slot value not in sentence": 1
+  },
+  "label_seconds": 42.8,
+  "seconds_per_row": 0.428,
+  "load_seconds": 752.0,
+  "input_tokens": 161060,
+  "cached_tokens": 115200,
+  "output_tokens": 2002
+ },
+ "core_train": {
+  "rows_in_input": 4000,
+  "rows_labeled": 4000,
+  "scores": {
+   "ar-SA": {
+    "rows": 2000,
+    "valid_rate": 0.974,
+    "exact_match": 0.376,
+    "intent_accuracy": 0.7315,
+    "intent_macro_f1": 0.7309203291142601,
+    "slot_f1": 0.46179775280898877
+   },
+   "en-US": {
+    "rows": 2000,
+    "valid_rate": 0.9985,
+    "exact_match": 0.476,
+    "intent_accuracy": 0.8235,
+    "intent_macro_f1": 0.8142244904553124,
+    "slot_f1": 0.5659948907181379
+   }
+  },
+  "overall": {
+   "rows": 4000,
+   "valid_rate": 0.98625,
+   "exact_match": 0.426,
+   "intent_accuracy": 0.7775,
+   "intent_macro_f1": 0.7747715600970344,
+   "slot_f1": 0.5136241705492023
+  },
+  "retried": 83,
+  "invalid_reasons": {
+   "slot value not in sentence": 48,
+   "not valid JSON": 3,
+   "unknown intent": 3,
+   "unknown slot name": 1
+  },
+  "label_seconds": 1634.2,
+  "seconds_per_row": 0.409,
+  "load_seconds": 752.0,
+  "input_tokens": 6513012,
+  "cached_tokens": 4703616,
+  "output_tokens": 84529
+ },
+ "teacher_test": {
+  "rows_in_input": 1000,
+  "rows_labeled": 1000,
+  "scores": {
+   "ar-SA": {
+    "rows": 500,
+    "valid_rate": 0.99,
+    "exact_match": 0.36,
+    "intent_accuracy": 0.738,
+    "intent_macro_f1": 0.7240545457220218,
+    "slot_f1": 0.4624624624624625
+   },
+   "en-US": {
+    "rows": 500,
+    "valid_rate": 0.998,
+    "exact_match": 0.418,
+    "intent_accuracy": 0.752,
+    "intent_macro_f1": 0.747245769650593,
+    "slot_f1": 0.513189448441247
+   }
+  },
+  "overall": {
+   "rows": 1000,
+   "valid_rate": 0.994,
+   "exact_match": 0.389,
+   "intent_accuracy": 0.745,
+   "intent_macro_f1": 0.7439249754395788,
+   "slot_f1": 0.4855428259683579
+  },
+  "retried": 12,
+  "invalid_reasons": {
+   "slot value not in sentence": 6
+  },
+  "label_seconds": 385.9,
+  "seconds_per_row": 0.386,
+  "load_seconds": 752.0,
+  "input_tokens": 1614041,
+  "cached_tokens": 1165824,
+  "output_tokens": 20700
+ },
+ "dataset": {
+  "rows": 3945,
+  "by_locale": {
+   "en-US": 1997,
+   "ar-SA": 1948
+  },
+  "intents": 60,
+  "positions": 80406,
+  "chosen_is_top": 80371,
+  "min_mass": 0.8463883016962273,
+  "mean_mass": 0.9998073213006147,
+  "attempts": {
+   "1": 3917,
+   "2": 28
+  },
+  "bytes": {
+   "": 0,
+   "README.md": 783,
+   "probabilities.jsonl": 70750839,
+   "distilled.jsonl": 10427483,
+   "summary.json": 1657
+  },
+  "problems": {}
+ }
+}

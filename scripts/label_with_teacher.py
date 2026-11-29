@@ -52,16 +52,11 @@ def usage_record(usage, items):
     }
 
 
-def with_guide(prompt, guide):
-    """Extra tagging rules for the teacher only; the student's prompt stays unchanged."""
-    return f"{prompt}\n\n{guide.strip()}" if guide.strip() else prompt
-
-
 def label(rows, out_path, labels, model_id, batch_size, max_tokens, ask, guide=""):
     """ask(body) -> (reply text, usage). Returns the number of rows labeled now."""
     prompts = {r["messages"][0]["content"] for r in rows}
     assert len(prompts) == 1, "all rows must share one prompt"
-    prompt = with_guide(prompts.pop(), guide)
+    prompt = teacher.with_guide(prompts.pop(), guide)
     run = {
         "model": model_id,
         "batch_size": batch_size,
@@ -139,13 +134,13 @@ def main(argv=None):
     if not 1 <= args.batch_size <= 20:
         parser.error("--batch-size must be between 1 and 20")
 
-    config = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))["teacher"]
+    config = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))["api_teacher"]
     labels = json.loads(Path(args.labels).read_text(encoding="utf-8"))
     rows = read_jsonl(args.input)[: args.limit]
     guide = Path(args.guide).read_text(encoding="utf-8") if str(args.guide) else ""
     if not args.send:
         first = [r["messages"][1]["content"] for r in rows[: args.batch_size]]
-        messages = teacher.build_messages(with_guide(rows[0]["messages"][0]["content"], guide), first)
+        messages = teacher.build_messages(teacher.with_guide(rows[0]["messages"][0]["content"], guide), first)
         print(json.dumps(teacher.build_body(config["model_id"], messages, len(first)), ensure_ascii=False, indent=1))
         print(f"dry run: {len(rows)} rows, batch size {args.batch_size}; nothing sent")
         return 0

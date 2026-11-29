@@ -11,10 +11,12 @@ from transformers import AutoTokenizer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import encoding
+import student
 
-tok = AutoTokenizer.from_pretrained("Qwen/Qwen3-0.6B", token=False)
+MODEL_ID = student.default_model_id()
+tok = AutoTokenizer.from_pretrained(MODEL_ID, token=False)
 print("pad:", tok.pad_token, tok.pad_token_id, "| eos:", tok.eos_token)
-report = {"model_id": "Qwen/Qwen3-0.6B", "sets": {}}
+report = {"model_id": MODEL_ID, "sets": {}}
 for name in [
     "core_train",
     "extra_train",

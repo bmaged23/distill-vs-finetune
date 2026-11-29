@@ -10,9 +10,31 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = ["encoding.py", "evaluate.py", "run_experiments.py", "scoring.py", "teacher.py", "train.py"]
-CONFIGS = ["training.json"]
-DATA = ["labels.json", "dev.jsonl", "test.jsonl", "core_train.jsonl", "all_train.jsonl"]
+SCRIPTS = [
+    "build_distill_dataset.py",
+    "encoding.py",
+    "evaluate.py",
+    "label_local.py",
+    "label_vllm.py",
+    "measure.py",
+    "run_experiments.py",
+    "score_teacher.py",
+    "scoring.py",
+    "student.py",
+    "teacher.py",
+    "train.py",
+]
+CONFIGS = ["teacher_guide.txt", "training.json"]
+DATA = [
+    "labels.json",
+    "dev.jsonl",
+    "test.jsonl",
+    "core_train.jsonl",
+    "all_train.jsonl",
+    "teacher_check.jsonl",
+    "teacher_confirm.jsonl",
+    "teacher_test.jsonl",
+]
 
 
 def bundle(data_dir, out_path, root=ROOT):

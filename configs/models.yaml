@@ -1,6 +1,11 @@
 student:
-  model_id: Qwen/Qwen3-0.6B
+  model_id: Qwen/Qwen3.5-0.8B
 teacher:
+  # The teacher that labels the training data, run on Kaggle with vLLM.
+  provider: kaggle-vllm
+  model_id: Qwen/Qwen3.5-9B
+# Used for the first teacher check through the API; kept so that check can be repeated.
+api_teacher:
   provider: groq
   base_url: https://api.groq.com/openai/v1
   model_id: openai/gpt-oss-120b
