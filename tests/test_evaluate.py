@@ -58,3 +58,13 @@ def test_notebook_is_clean_and_uses_existing_options():
     text = "".join("".join(c["source"]) for c in code)
     for option in ["--data", "--split", "--run", "--limit", "--out"]:
         assert option in text and f'"{option}"' in script
+
+
+def test_split_pieces_join_back_to_the_same_file(tmp_path):
+    source = tmp_path / "b.zip"
+    source.write_bytes(bytes(range(256)) * 10)
+    (tmp_path / "b.zip.part07").write_bytes(b"stale")
+    parts = make_kaggle_bundle.split(source, 1000)
+    assert [p.name for p in parts] == ["b.zip.part00", "b.zip.part01", "b.zip.part02"]
+    assert sorted(tmp_path.glob("b.zip.part*")) == parts
+    assert b"".join(p.read_bytes() for p in parts) == source.read_bytes()

@@ -54,14 +54,31 @@ def bundle(data_dir, out_path, root=ROOT):
     return [name for _, name in files]
 
 
+def split(path, part_bytes):
+    """Cut a file into numbered pieces, for uploaders with a size limit. Joining them restores it."""
+    path = Path(path)
+    for old in path.parent.glob(path.name + ".part*"):
+        old.unlink()
+    parts = []
+    with open(path, "rb") as source:
+        while chunk := source.read(part_bytes):
+            parts.append(path.with_name(f"{path.name}.part{len(parts):02d}"))
+            parts[-1].write_bytes(chunk)
+    return parts
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data", default=ROOT / "data" / "formatted")
     parser.add_argument("--out", default=ROOT / "dist" / "kaggle_bundle.zip")
+    parser.add_argument("--split-mb", type=float, help="also cut the zip into pieces of at most this many MB")
     args = parser.parse_args(argv)
     names = bundle(args.data, args.out)
     size = Path(args.out).stat().st_size / 1e6
     print(f"{args.out}: {len(names)} files, {size:.1f} MB")
+    if args.split_mb:
+        for part in split(args.out, int(args.split_mb * 1_000_000)):
+            print(f"{part}: {part.stat().st_size / 1e6:.2f} MB")
 
 
 if __name__ == "__main__":

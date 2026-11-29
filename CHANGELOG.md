@@ -25,6 +25,7 @@
 - Logit and combined distillation losses; fine-tuning and distillation share the same sentences.
 - Notebook comparing fine-tuning with three distillation methods.
 - Preflight gate and detailed training, runner, scoring and GPU logs.
+- The bundle can be split into pieces for size-limited uploads; the notebook joins them.
 - vLLM labeler and a speed test, including two quantized larger models.
 - Qwen3-8B test that saves top-50 token probabilities for logit distillation.
 - The vLLM notebook links libcuda, which vLLM needs to compile kernels on Kaggle.

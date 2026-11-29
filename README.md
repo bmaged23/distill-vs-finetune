@@ -7,9 +7,13 @@ This project trains one small model both ways on English and Arabic
 voice-assistant commands, compares the results on the same test set, and
 publishes the better model to Hugging Face.
 
-> **Status:** on 2026-11-29 the models changed to teacher `Qwen3.5-9B` and
-> student `Qwen3.5-0.8B`, so that logit distillation is possible. The baseline and
-> run B must be repeated; earlier results for `Qwen3-0.6B` are kept below. Items marked *proposed* are not final.
+> 🚧 **Under construction.** Work in progress: the comparison of fine-tuning and
+> distillation (M8) has no final results yet. Code and results may change.
+
+> **Status (2026-11-30):** the teacher-labeled dataset is built, and a first
+> training run of fine-tuning and three distillation methods with `Qwen3.5-0.8B`
+> is in progress. Earlier results below for `Qwen3-0.6B` are kept for reference.
+> Items marked *proposed* are not final.
 
 ## Contents
 
@@ -444,8 +448,8 @@ Hugging Face Spaces is another option.
 | M4 | Teacher check | 100 sentences scored and prompt fixed | Done |
 | M5 | Baseline | Untrained student scored on dev | Repeat for the new student |
 | M6 | **Fine-tuning** | B and E trained with human labels, 3 seeds each | In progress |
-| M7 | Teacher labeling | Labels for C and D saved and checked | Planned |
-| M8 | **Distillation** | C and D trained with teacher labels, 3 seeds each | Planned |
+| M7 | Teacher labeling | Labels for C and D saved and checked | C done; D parked |
+| M8 | **Distillation** | C and D trained with teacher labels, 3 seeds each | In progress |
 | M9 | **Comparison** | Fine-tuning vs distillation: results table, charts and error analysis | Planned |
 | M10 | Model release | The better of B and C verified and published on Hugging Face | Planned |
 | M11 | Automated releases | A version tag produces a release after approval | Planned |
