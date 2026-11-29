@@ -11,5 +11,7 @@
   "lora_alpha": 32,
   "lora_dropout": 0.05,
   "lora_target_modules": "(.*language_model.*|model\\.layers\\.\\d+\\..*)\\.(q_proj|k_proj|v_proj|o_proj|gate_proj|up_proj|down_proj|in_proj_qkv|in_proj_z|in_proj_a|in_proj_b|out_proj)",
-  "dev_loss_rows": 512
+  "dev_loss_rows": 512,
+  "distill_temperature": 2.0,
+  "distill_alpha": 0.5
 }

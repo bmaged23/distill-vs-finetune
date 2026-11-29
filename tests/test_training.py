@@ -35,8 +35,11 @@ def test_batches_use_every_row_once_and_follow_the_seed():
 
 def test_plan_covers_runs_and_seeds():
     jobs = run_experiments.plan(["B", "E"], [1, 2, 3])
-    assert [j["name"] for j in jobs][:4] == ["B_seed1", "B_seed2", "B_seed3", "E_seed1"]
+    assert [j["name"] for j in jobs][:4] == ["B_seed1", "E_seed1", "B_seed2", "E_seed2"]
     assert {j["train"] for j in jobs if j["name"].startswith("E")} == {"all_train"}
+    four = run_experiments.plan(["B", "C-text", "C-logit", "C-combined"], [1])
+    assert [j["loss"] for j in four] == ["ce", "ce", "logit", "combined"]
+    assert [j["train"] for j in four] == ["shared_human"] + ["shared_teacher"] * 3
     with pytest.raises(SystemExit):
         run_experiments.plan(["Z"], [1])
 
@@ -65,7 +68,7 @@ def test_settings_and_bundle_are_complete():
     source += (ROOT / "scripts" / "student.py").read_text(encoding="utf-8")
     assert all(f'"{key}"' in source for key in config)
     assert {"train.py", "run_experiments.py"} <= set(make_kaggle_bundle.SCRIPTS)
-    assert {f"{name}.jsonl" for name in run_experiments.RUNS.values()} <= set(make_kaggle_bundle.DATA)
+    assert {f"{file}.jsonl" for file, _ in run_experiments.RUNS.values()} <= set(make_kaggle_bundle.DATA)
 
 
 def test_finetune_notebook_is_clean():
@@ -106,3 +109,60 @@ def test_speed_check_notebook_uses_real_options():
     scripts = "".join((ROOT / "scripts" / n).read_text(encoding="utf-8") for n in ["train.py", "evaluate.py"])
     for option in ["--max-steps", "--log-every", "--limit", "--adapter"]:
         assert option in text and f'"{option}"' in scripts
+
+
+class TokenStandIn:
+    def apply_chat_template(self, messages, **kwargs):
+        return "".join(m["content"] for m in messages)
+
+    def __call__(self, text, add_special_tokens):
+        return {"input_ids": [ord(c) for c in text.replace("<|im_end|>", "$")]}
+
+    def decode(self, ids, skip_special_tokens):
+        return "".join(chr(i) for i in ids if chr(i) != "$")
+
+
+def shared_rows():
+    messages = [{"content": "S"}, {"content": "wake"}, {"content": "ok"}]
+    core = [{"id": str(i), "locale": "en-US", "flags": [], "messages": messages} for i in range(3)]
+    distilled = [{"id": str(i), "locale": "en-US", "messages": messages[:2] + [{"content": "ok"}]} for i in (2, 0)]
+    probs = [
+        {"id": str(i), "locale": "en-US", "token_ids": [111, 107, 36], "top_ids": [[111, 1]] * 3,
+         "top_logprobs": [[-0.1, -3.0]] * 3}
+        for i in (0, 2)
+    ]  # fmt: skip
+    return core, distilled, probs
+
+
+def test_both_training_files_hold_the_same_sentences_in_the_same_order():
+    import prepare_distill
+
+    human, teacher = prepare_distill.build(*shared_rows())
+    assert [r["id"] for r in human] == [r["id"] for r in teacher] == ["0", "2"]
+    assert "teacher" in teacher[0] and "teacher" not in human[0]
+    core, distilled, probs = shared_rows()
+    distilled[0]["messages"] = [{"content": "S"}, {"content": "other"}, {"content": "ok"}]
+    with pytest.raises(ValueError, match="different prompt"):
+        prepare_distill.build(core, distilled, probs)
+
+
+def test_teacher_rows_use_teacher_tokens_and_batches_keep_their_order():
+    import encoding
+    import prepare_distill
+
+    _, teacher = prepare_distill.build(*shared_rows())
+    items = [encoding.encode(r, TokenStandIn()) for r in teacher]
+    assert items[0]["labels"][-3:] == [111, 107, 36] and items[0]["labels"][0] == encoding.IGNORE
+    batch = encoding.pad_batch(items, 0)
+    assert len(batch["top_ids"]) == 6 == sum(x != encoding.IGNORE for row in batch["labels"] for x in row)
+    teacher[0]["teacher"]["token_ids"] = [120, 36]
+    with pytest.raises(ValueError, match="tokenizer"):
+        encoding.encode(teacher[0], TokenStandIn())
+
+
+def test_comparison_notebook_runs_all_four_methods():
+    notebook = json.loads((ROOT / "notebooks" / "07_compare.ipynb").read_text(encoding="utf-8"))
+    code = [c for c in notebook["cells"] if c["cell_type"] == "code"]
+    assert all(c["outputs"] == [] for c in code)
+    text = "".join("".join(c["source"]) for c in code)
+    assert 'RUNS = "B,C-text,C-logit,C-combined"' in text and "--runs {RUNS} --seeds {SEEDS}" in text

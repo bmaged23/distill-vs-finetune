@@ -34,6 +34,8 @@ DATA = [
     "teacher_check.jsonl",
     "teacher_confirm.jsonl",
     "teacher_test.jsonl",
+    "shared_human.jsonl",
+    "shared_teacher.jsonl",
 ]
 
 

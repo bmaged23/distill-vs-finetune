@@ -47,8 +47,28 @@ def to_tensors(batch, pad_id, device):
     return {k: torch.tensor(v, device=device) for k, v in encoding.pad_batch(batch, pad_id).items()}
 
 
-def graded_loss(model, batch):
-    """Mean loss over the answer tokens: the same value as the model's own loss, with far less memory.
+LOSSES = ("ce", "logit", "combined")
+
+
+def distillation_kl(logits, top_ids, top_logprobs, temperature):
+    """KL(teacher || student) at one temperature, averaged over answer positions, times temperature squared.
+
+    The teacher distribution is rebuilt from its saved top tokens (log probabilities at temperature 1),
+    so it is zero outside them; the student is normalised over the whole vocabulary.
+    """
+    import torch
+
+    teacher = torch.log_softmax(top_logprobs / temperature, dim=-1)
+    student = torch.log_softmax(logits / temperature, dim=-1).gather(-1, top_ids)
+    return (teacher.exp() * (teacher - student)).sum(-1).mean() * temperature**2
+
+
+def graded_loss(model, batch, mode="ce", temperature=1.0, alpha=0.5):
+    """Loss over the answer tokens.
+
+    ce: cross-entropy with the answer tokens (the model's own loss, with far less memory).
+    logit: KL divergence from the teacher's probabilities.
+    combined: alpha * KL + (1 - alpha) * cross-entropy.
 
     Scores over the whole vocabulary are built only where a token is graded. Building them for
     every position ran out of memory on a T4.
@@ -61,8 +81,15 @@ def graded_loss(model, batch):
     ).last_hidden_state
     targets = batch["labels"][:, 1:]  # each position predicts the next token
     graded = targets != encoding.IGNORE
-    logits = base.lm_head(hidden[:, :-1][graded])
-    return torch.nn.functional.cross_entropy(logits.float(), targets[graded])
+    logits = base.lm_head(hidden[:, :-1][graded]).float()
+    if mode == "ce":
+        return torch.nn.functional.cross_entropy(logits, targets[graded])
+    if "top_ids" not in batch or len(batch["top_ids"]) != len(logits):
+        raise ValueError("this loss needs teacher probabilities for every answer token")
+    kl = distillation_kl(logits, batch["top_ids"], batch["top_logprobs"], temperature)
+    if mode == "logit":
+        return kl
+    return alpha * kl + (1 - alpha) * torch.nn.functional.cross_entropy(logits, targets[graded])
 
 
 def enable_checkpointing(model):
@@ -82,6 +109,7 @@ def mean_loss(model, items, size, pad_id, device, amp):
     total, tokens = 0.0, 0
     with torch.no_grad():
         for start in range(0, len(items), size):
+            # Dev loss is always the plain cross-entropy with the human answers.
             batch = items[start : start + size]
             graded = sum(x != encoding.IGNORE for item in batch for x in item["labels"][1:])
             with torch.autocast(device_type=device.split(":")[0], dtype=torch.float16, enabled=amp):
@@ -92,7 +120,20 @@ def mean_loss(model, items, size, pad_id, device, amp):
     return total / tokens
 
 
-def train(model, tokenizer, train_rows, dev_rows, config, seed, device, amp, max_steps=None, log=print, log_every=50):
+def train(
+    model,
+    tokenizer,
+    train_rows,
+    dev_rows,
+    config,
+    seed,
+    device,
+    amp,
+    max_steps=None,
+    log=print,
+    log_every=50,
+    mode="ce",
+):
     """Train in place and return what happened."""
     import torch
 
@@ -121,7 +162,13 @@ def train(model, tokenizer, train_rows, dev_rows, config, seed, device, amp, max
             if step >= total:
                 break
             with torch.autocast(device_type=device.split(":")[0], dtype=torch.float16, enabled=amp):
-                loss = graded_loss(model, to_tensors(batch, pad_id, device))
+                loss = graded_loss(
+                    model,
+                    to_tensors(batch, pad_id, device),
+                    mode,
+                    config["distill_temperature"],
+                    config["distill_alpha"],
+                )
             if not torch.isfinite(loss):
                 raise SystemExit(f"loss became {loss.item()} at step {step}; rerun with --no-amp")
             scaler.scale(loss).backward()
@@ -146,7 +193,8 @@ def train(model, tokenizer, train_rows, dev_rows, config, seed, device, amp, max
             }
             history.append(record)
             log(f"epoch {epoch}: train loss {record['train_loss']:.4f} | dev loss {record['dev_loss']:.4f}")
-    return {"rows": len(items), "steps": step, "seconds": round(time.time() - started), "history": history}
+    seconds = round(time.time() - started)
+    return {"loss": mode, "rows": len(items), "steps": step, "seconds": seconds, "history": history}
 
 
 def add_lora(model, config):
@@ -170,6 +218,7 @@ def main(argv=None):
     parser.add_argument("--train", required=True, help="training file name without .jsonl")
     parser.add_argument("--out", required=True, help="folder for the adapter and train_info.json")
     parser.add_argument("--seed", type=int, required=True)
+    parser.add_argument("--loss", default="ce", choices=LOSSES, help="logit and combined need teacher rows")
     parser.add_argument("--config", default=DEFAULT_CONFIG)
     parser.add_argument("--max-steps", type=int, help="stop early, for a quick check")
     parser.add_argument("--log-every", type=int, default=50, help="print progress every N steps")
@@ -203,6 +252,7 @@ def main(argv=None):
         not args.no_amp,
         args.max_steps,
         log_every=args.log_every,
+        mode=args.loss,
     )
     out = Path(args.out)
     model.save_pretrained(out)

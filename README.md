@@ -536,6 +536,26 @@ Qwen3-8B saved top-50 probabilities for 98 usable answers (1.95 MB). Gemma 4 31B
 and Qwen3.8 27B failed to start on two T4s with these settings
 (`results/teacher_vllm_test.json`).
 
+### Distillation comparison (prepared, not run)
+
+`notebooks/07_compare.ipynb` trains `Qwen3.5-0.8B` four ways on the same 3,945
+sentences and scores each on dev against human labels.
+
+| Run | Target | Loss |
+|---|---|---|
+| `B` | Human answers | Cross-entropy |
+| `C-text` | Teacher answers | Cross-entropy |
+| `C-logit` | Teacher probabilities | `T^2 * KL(teacher, student)`, T = 2 |
+| `C-combined` | Both | `0.5 * KL term + 0.5 * cross-entropy` |
+
+- `scripts/prepare_distill.py` writes the two matched training files. The 55
+  sentences without a usable teacher answer are left out of all four runs.
+- The three teacher runs use the teacher's exact answer tokens.
+- The teacher distribution is rebuilt from its top 50 tokens, so at T = 2 it is
+  an approximation. 28 answers came from a sampled retry.
+- The teacher saw extra tagging rules; the student gets the short prompt.
+- Temperature and weight are starting values, to be tuned on dev only.
+
 ### Teacher dataset (built 2026-11-29)
 
 `Qwen/Qwen3.5-9B` labeled the data with vLLM on two T4s

@@ -13,15 +13,26 @@ import time
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent
-# Which training file each experiment uses. Distillation runs are added with the teacher labels.
-RUNS = {"B": "core_train", "E": "all_train"}
+# (training file, loss) of each experiment. B and the three C runs use the same sentences:
+# B learns the human answers, the C runs learn from the teacher.
+RUNS = {
+    "B": ("shared_human", "ce"),
+    "C-text": ("shared_teacher", "ce"),
+    "C-logit": ("shared_teacher", "logit"),
+    "C-combined": ("shared_teacher", "combined"),
+    "E": ("all_train", "ce"),
+}
 
 
 def plan(runs, seeds):
     unknown = [r for r in runs if r not in RUNS]
     if unknown:
         raise SystemExit(f"unknown runs: {', '.join(unknown)}; known: {', '.join(RUNS)}")
-    return [{"name": f"{run}_seed{seed}", "train": RUNS[run], "seed": seed} for run in runs for seed in seeds]
+    return [
+        {"name": f"{run}_seed{seed}", "train": RUNS[run][0], "loss": RUNS[run][1], "seed": seed}
+        for seed in seeds  # one seed of every method first, so a short session still compares them all
+        for run in runs
+    ]
 
 
 def commands(job, data, out, max_steps=None, limit=None):
@@ -31,7 +42,7 @@ def commands(job, data, out, max_steps=None, limit=None):
     steps = []
     if not (adapter / "train_info.json").exists():
         command = [sys.executable, str(SCRIPTS / "train.py"), "--data", str(data), "--train", job["train"]]
-        command += ["--seed", str(job["seed"]), "--out", str(adapter)]
+        command += ["--seed", str(job["seed"]), "--out", str(adapter), "--loss", job["loss"]]
         if max_steps:
             command += ["--max-steps", str(max_steps)]
         steps.append(("train", command))
@@ -86,7 +97,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data", required=True)
     parser.add_argument("--out", required=True)
-    parser.add_argument("--runs", default="B,E")
+    parser.add_argument("--runs", default="B,C-text,C-logit,C-combined")
     parser.add_argument("--seeds", default="1,2,3")
     parser.add_argument("--max-steps", type=int, help="quick check: stop training early")
     parser.add_argument("--limit", type=int, help="quick check: score only the first N dev rows")
