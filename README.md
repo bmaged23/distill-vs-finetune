@@ -7,8 +7,9 @@ This project trains one small model both ways on English and Arabic
 voice-assistant commands, compares the results on the same test set, and
 publishes the better model to Hugging Face.
 
-> 🚧 **Under construction.** Work in progress: the comparison of fine-tuning and
-> distillation (M8) has no final results yet. Code and results may change.
+> 🚧 **Beta: we are still working on this project.** The comparison of
+> fine-tuning and distillation (M8) has no final results yet. Code, settings and
+> results may change, and the project is not ready for production use.
 
 > **Status (2026-11-30):** the teacher-labeled dataset is built, and a first
 > training run of fine-tuning and three distillation methods with `Qwen3.5-0.8B`
