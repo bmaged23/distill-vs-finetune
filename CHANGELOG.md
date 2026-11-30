@@ -28,6 +28,7 @@
 - The bundle can be split into pieces for size-limited uploads; the notebook joins them.
 - First comparison results: fine-tuning and three distillation methods on dev.
 - Final test results, scored with vLLM after a check against the dev scores.
+- A workflow that creates a GitHub release for a version tag.
 - Result charts and a results summary at the top of the README.
 - Shorter README with installation, usage and reproduction steps; details moved to `docs/`.
 - Animated charts, the model card and the scripts that summarize the dev and test results.

@@ -227,8 +227,16 @@ Git. The trained adapter is on Hugging Face.
 | Lint and test | Ruff lint and format, then the pytest suite |
 | Secret scan | Gitleaks over the whole Git history |
 
-**Continuous delivery** is not set up: releases and model uploads are done by
-hand. See the [project plan](docs/project-plan.md#cicd-with-github-actions).
+**Releases:** pushing a version tag such as `v1.0.0` on the main branch runs the
+same checks and then creates a GitHub release
+([workflow](.github/workflows/release.yml)):
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Model uploads to Hugging Face are done by hand.
 
 ## Limitations
 
@@ -249,7 +257,7 @@ hand. See the [project plan](docs/project-plan.md#cicd-with-github-actions).
 | Teacher selection and labeled dataset | More training data (runs D and E) |
 | Fine-tuning and three distillation methods | A baseline for the untrained new student |
 | Final test, error analysis and charts | Better distillation, tuned on dev only |
-| Model published and checked | Automated releases |
+| Model published and checked | Automated model uploads |
 
 ## Documentation
 

@@ -65,7 +65,10 @@ a merged model that loads without `peft`, and an automated, approved upload.
 ## CI/CD with GitHub Actions
 
 The CI workflow is in `.github/workflows/ci.yml` and first passed on GitHub on
-2026-11-28. Releases are planned. Training runs on Kaggle, **not** in GitHub Actions.
+2026-11-28. The release workflow in `.github/workflows/release.yml` creates a
+GitHub release for a version tag. It does not touch Hugging Face and has no
+manual approval step yet; both are still *proposed* below. Training runs on
+Kaggle, **not** in GitHub Actions.
 
 ### CI: on every push and pull request
 
@@ -125,7 +128,7 @@ Hugging Face Spaces is another option.
 | M8 | **Distillation** | C trained with teacher labels | Done, 1 seed, three methods |
 | M9 | **Comparison** | Results table, charts and error analysis | Done |
 | M10 | Model release | The winner verified and published on Hugging Face | Done |
-| M11 | Automated releases | A version tag produces a release after approval | Planned |
+| M11 | Automated releases | A version tag produces a release after approval | Release workflow added; first tag and approval step pending |
 | M12 | Presentation | Final README, Docker decision, optional demo and LinkedIn post | In progress |
 
 There is no deadline.
