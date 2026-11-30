@@ -7,13 +7,16 @@ This project trains one small model both ways on English and Arabic
 voice-assistant commands, compares the results on the same test set, and
 publishes the better model to Hugging Face.
 
-> 🚧 **Beta: we are still working on this project.** The comparison of
-> fine-tuning and distillation (M8) has no final results yet. Code, settings and
-> results may change, and the project is not ready for production use.
+**Model:** [`bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR`](https://huggingface.co/bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR)
+(fine-tuned LoRA adapter, public beta)
+
+> 🚧 **Beta: we are still working on this project.** The test results come from
+> one training run per method. Code, settings and results may change, and the
+> project is not ready for production use.
 
 > **Status (2026-11-30):** on the test set (one seed) fine-tuning beats three
-> distillation methods with `Qwen3.5-0.8B`. More seeds and publishing the model
-> are still to do. Earlier results below for `Qwen3-0.6B` are kept for reference.
+> distillation methods with `Qwen3.5-0.8B`. The fine-tuned model is
+> published; more seeds are still to do. Earlier results below for `Qwen3-0.6B` are kept for reference.
 > Items marked *proposed* are not final.
 
 ## Contents
@@ -363,6 +366,12 @@ Run E is much longer and needs its own version that fits Kaggle's session limit.
 
 ## Publishing to Hugging Face
 
+**Published 2026-11-30:** [`bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR`](https://huggingface.co/bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR),
+public. It holds the fine-tuned LoRA adapter (run B, seed 1), its settings, the
+system prompt and a model card. Unlike the plan below, it was made public
+directly, no merged model was uploaded, and the example code on the model card
+has not been run against the uploaded files yet.
+
 The better model of **B (fine-tuned)** and **C (distilled)** is published.
 The rules below are *proposed*.
 
@@ -452,7 +461,7 @@ Hugging Face Spaces is another option.
 | M7 | Teacher labeling | Labels for C and D saved and checked | C done; D parked |
 | M8 | **Distillation** | C and D trained with teacher labels, 3 seeds each | In progress |
 | M9 | **Comparison** | Fine-tuning vs distillation: results table, charts and error analysis | Planned |
-| M10 | Model release | The better of B and C verified and published on Hugging Face | Planned |
+| M10 | Model release | The better of B and C verified and published on Hugging Face | Published; usage example untested |
 | M11 | Automated releases | A version tag produces a release after approval | Planned |
 | M12 | Presentation | Final README, Docker decision, optional demo and LinkedIn post | Planned |
 
