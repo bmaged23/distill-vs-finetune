@@ -11,6 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import evaluate_vllm  # noqa: E402
 import make_kaggle_bundle  # noqa: E402
 import run_experiments  # noqa: E402
 import train  # noqa: E402
@@ -170,3 +171,26 @@ def test_comparison_notebook_runs_all_four_methods():
     runner = (ROOT / "scripts" / "run_experiments.py").read_text(encoding="utf-8")
     for option in ["--max-steps", "--limit", "--log-every", "--dev-loss-rows"]:
         assert option in text and f'"{option}"' in runner
+
+
+def test_final_test_notebook_checks_dev_before_testing():
+    notebook = json.loads((ROOT / "notebooks" / "08_test.ipynb").read_text(encoding="utf-8"))
+    code = [c for c in notebook["cells"] if c["cell_type"] == "code"]
+    assert all(c["outputs"] == [] for c in code)
+    text = "".join("".join(c["source"]) for c in code)
+    assert 'RUNS = ["B", "C-text", "C-logit", "C-combined"]' in text and "evaluate_vllm.py" in text
+    assert text.index("merge_adapter.py") < text.index('"vllm==0.34.0"') < text.index("PREFLIGHT PASSED")
+
+
+def test_vllm_answers_must_reproduce_the_saved_dev_scores():
+    answer = '{"intent": "alarm_set", "slots": []}'
+    rows = [
+        {"id": str(i), "locale": "en-US", "flags": [],
+         "messages": [{}, {"content": "wake me"}, {"content": answer}]}
+        for i in range(10)
+    ]  # fmt: skip
+    saved = [{"id": r["id"], "locale": "en-US", "raw": answer} for r in rows]
+    same = evaluate_vllm.parity(rows, {"intents": ["alarm_set"], "slots": []}, [answer] * 10, saved)
+    assert same["passed"] and same["identical_answers"] == 1.0
+    worse = evaluate_vllm.parity(rows, {"intents": ["alarm_set"], "slots": []}, [answer] * 8 + ["no"] * 2, saved)
+    assert not worse["passed"] and round(worse["differences"]["intent_accuracy"], 2) == -0.2

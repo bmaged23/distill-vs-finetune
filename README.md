@@ -11,9 +11,9 @@ publishes the better model to Hugging Face.
 > fine-tuning and distillation (M8) has no final results yet. Code, settings and
 > results may change, and the project is not ready for production use.
 
-> **Status (2026-11-30):** a first comparison on dev (one seed) puts fine-tuning
-> ahead of three distillation methods with `Qwen3.5-0.8B`. More seeds and the test
-> evaluation are still to do. Earlier results below for `Qwen3-0.6B` are kept for reference.
+> **Status (2026-11-30):** on the test set (one seed) fine-tuning beats three
+> distillation methods with `Qwen3.5-0.8B`. More seeds and publishing the model
+> are still to do. Earlier results below for `Qwen3-0.6B` are kept for reference.
 > Items marked *proposed* are not final.
 
 ## Contents
@@ -589,6 +589,32 @@ sentences and scores each on dev against human labels.
   10 MB of text answers).
 - One seed and dev data only. These are not the final test results, and they
   apply to this teacher, student and task.
+
+#### Final test results, one seed
+
+5,948 test rows against human labels (`results/comparison_test_seed1.json`),
+answered with vLLM by `notebooks/08_test.ipynb`.
+
+| Method | Intent correct | Full answer correct | Slot F1 | Intent macro-F1 | Usable | Arabic / English intent |
+|---|---|---|---|---|---|---|
+| **B: fine-tuning** | **77.4%** | **56.8%** | **0.692** | **0.762** | 97.6% | 69.5% / 85.2% |
+| C-logit | 69.6% | 36.0% | 0.476 | 0.712 | 97.0% | 62.8% / 76.3% |
+| C-text | 69.5% | 35.2% | 0.474 | 0.697 | 98.1% | 63.8% / 75.3% |
+| C-combined | 69.3% | 35.9% | 0.473 | 0.706 | 97.4% | 63.0% / 75.7% |
+
+- Fine-tuning is ahead of every distillation method by about 8 points on intents
+  and 21 points on full answers (95% bootstrap intervals over test rows: about 7
+  to 9 and 20 to 22 points).
+- The distillation methods are within 0.3 points on intents. C-logit is 0.9 points
+  above C-text on full answers (interval 0.1 to 1.7); with one seed this is too
+  small to count as a real advantage.
+- Without the flagged Arabic rows: B 79.7% intents and 59.0% full answers; the
+  distillation methods about 71.8% and 37%.
+- Before testing, each model answered dev again with vLLM: 99.6% to 99.8% of
+  answers were identical to transformers and scores differed by under 0.1 points.
+- vLLM answered about 11 rows per second against 5.6 with transformers, but its
+  10-minute first start made this small job slower overall.
+- One seed only. The teacher, student and task limit how far this carries.
 
 ### Teacher dataset (built 2026-11-29)
 
