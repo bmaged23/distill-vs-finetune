@@ -66,17 +66,9 @@ Output: {"intent":"alarm_set","slots":[{"name":"time","value":"seven am"}]}
 
 ## How it works
 
-```mermaid
-flowchart LR
-    data[MASSIVE<br/>English + Arabic] --> clean[Clean and format]
-    clean --> human[Human labels]
-    clean --> teacher[Teacher answers<br/>Qwen3.5-9B]
-    human --> ft[Fine-tuning]
-    teacher --> kd[Distillation<br/>text, logit, combined]
-    ft --> test[Same dev and test sets]
-    kd --> test
-    test --> hf[Publish the winner<br/>to Hugging Face]
-```
+![Animated training flow: the same 3,945 sentences train one student with human labels (fine-tuning) and three students from the Qwen3.5-9B teacher (text, logit and combined distillation)](docs/assets/training-flow.svg)
+
+![Animated evaluation flow: dev set, vLLM check, test set, then the winner is published](docs/assets/evaluation-flow.svg)
 
 | Part | Choice |
 |---|---|
@@ -140,8 +132,9 @@ cd distill-vs-finetune
 # Check that everything works
 uv run --no-project --python 3.12 --with pytest==9.2.0 --with pyyaml==6.0.4 python -m pytest -q
 
-# Redraw the result charts
+# Redraw the result charts and flow diagrams
 python3 scripts/make_charts.py
+python3 scripts/make_diagrams.py
 ```
 
 ## Reproduce the project
@@ -222,6 +215,8 @@ Datasets, teacher answers, predictions and Kaggle result files are not stored in
 Git. The trained adapter is on Hugging Face.
 
 ## CI/CD
+
+![Animated CI/CD flow: lint, tests and a secret scan on every change; version tags create a release](docs/assets/ci-cd-flow.svg)
 
 **Continuous integration** runs on every push and pull request
 ([workflow](.github/workflows/ci.yml)):
