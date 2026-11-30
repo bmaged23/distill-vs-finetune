@@ -31,14 +31,25 @@ def main(argv=None):
         images, labels = images[: args.limit], labels[: args.limit]
     weights = Path(args.teacher) / "model.pt"
     model = cifar_common.create_model(config["teacher_model"], config["classes"], "cuda", weights=weights).eval()
+    if not args.limit:
+        # A reused teacher must score exactly as it did before, which also proves the dev images are the same.
+        dev = cifar_common.load_data(args.data, "dev", config, "cuda")
+        again = cifar_common.scores(cifar_common.predict(model, dev[0], size), dev[1], config["classes"])
+        saved = json.loads((Path(args.teacher) / "info.json").read_text(encoding="utf-8"))["best"]["accuracy"]
+        print(f"saved teacher on dev: {again['accuracy']:.4f}, recorded {saved:.4f}", flush=True)
+        if abs(again["accuracy"] - saved) > 0.002:
+            raise SystemExit("Error: the teacher does not reproduce its dev score")
     started = time.time()
     views, agreement = [], []
     for view in range(config["views"]):
         parameters = cifar_common.view_tensor(len(images), view, "cuda")
+        mix = cifar_common.mix_tensor(len(images), view, "cuda") if config["mix"] else None
         parts = []
+
         with torch.inference_mode(), torch.autocast("cuda", dtype=torch.float16):
             for start in range(0, len(images), 256):
-                batch = cifar_common.make_view(images[start : start + 256], parameters[start : start + 256])
+                index = torch.arange(start, min(start + 256, len(images)), device="cuda")
+                batch = cifar_common.training_batch(images, index, parameters, mix)[0]
                 parts.append(model(cifar_common.prepare(batch, model, size)).float())
         logits = torch.cat(parts)
         agreement.append((logits.argmax(1) == labels).float().mean().item())

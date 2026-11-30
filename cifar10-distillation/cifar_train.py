@@ -17,12 +17,16 @@ import cifar_common  # noqa: E402
 import cifar_plan  # noqa: E402
 
 
-def loss_terms(kind, logits, labels, teacher_logits, temperature, alpha):
+def loss_terms(kind, logits, labels, teacher_logits, temperature, alpha, partner_labels=None, share=None):
     """The training loss of one batch. Only kind "labels" looks at the human labels."""
     import torch.nn.functional as functional
 
     if kind == "labels":
-        value = functional.cross_entropy(logits, labels)
+        value = functional.cross_entropy(logits, labels, reduction="none")
+        if share is not None:  # a mixed picture belongs partly to its partner's class
+            other = functional.cross_entropy(logits, partner_labels, reduction="none")
+            value = share * value + (1 - share) * other
+        value = value.mean()
         return value, {"cross_entropy": value.item()}
     hard = functional.cross_entropy(logits, teacher_logits.argmax(1))
     soft = temperature**2 * functional.kl_div(
@@ -72,18 +76,20 @@ def train(
                 break
             view = cifar_plan.epoch_view(epoch, config["views"])
             parameters = cifar_common.view_tensor(len(images), view + view_offset, device)
+            mix = cifar_common.mix_tensor(len(images), view, device) if config["mix"] and view_offset == 0 else None
             model.train()
             for batch in cifar_plan.batches(cifar_plan.epoch_order(len(images), cifar_plan.SEED, epoch), batch_size):
                 if step >= total:
                     break
                 index = torch.tensor(batch, device=device)
-                inputs = cifar_common.prepare(cifar_common.make_view(images[index], parameters[index]), model, size)
+                pictures, partner, share = cifar_common.training_batch(images, index, parameters, mix)
+                inputs = cifar_common.prepare(pictures, model, size)
                 with torch.autocast("cuda", dtype=torch.float16):
                     logits = model(inputs)
                 targets = None if teacher is None else teacher[view][index].float()
                 loss, parts = loss_terms(
                     kind, logits.float(), labels[index], targets,
-                    config["distill_temperature"], config["distill_alpha"],
+                    config["distill_temperature"], config["distill_alpha"], labels[partner], share,
                 )  # fmt: skip
                 if not torch.isfinite(loss):
                     raise SystemExit(f"the loss is not a number at step {step}")

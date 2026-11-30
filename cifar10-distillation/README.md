@@ -56,6 +56,46 @@ it is clearly better than fine-tuning.
 - Each training image has 8 fixed shifted or mirrored copies. The teacher's
   outputs for all of them are computed once and reused.
 
+## Second run: mixed images
+
+Because the teacher agreed with the labels on almost every training copy, a
+second run (`config_mixed.json`, `cifar10_mixed.ipynb`) trains all four students
+on **mixed pictures**: half are blended with another picture (mixup), half get a
+square patch of it (CutMix). Fine-tuning mixes the two human labels in the same
+proportion; distillation uses the teacher's answer for the mixed picture. It uses
+10 fixed mixed copies and 40 epochs, and reuses the trained teacher. Its notebook
+needs the output of the first run as input. Compare its students with each other,
+not with the first run, which trained for fewer epochs.
+
+### Results on dev
+
+Teacher 98.98% (reused). One training per method (`results_mixed_dev.json`).
+
+| Student | Best dev accuracy | Mean of the last 5 epochs | Training minutes |
+|---|---|---|---|
+| **B: fine-tuning** | 93.62% | 93.46% | 10.6 |
+| C-hard | 94.24% | 94.18% | 10.6 |
+| C-soft | 93.96% | 93.89% | 10.6 |
+| C-combined | 94.20% | 94.12% | 10.9 |
+
+- All three distilled students are above fine-tuning, by 0.34 to 0.62 points on the
+  best epoch. With one training each and 5,000 images this is a small difference
+  that could still be chance.
+- On mixed pictures the teacher names the picture's own class 45% of the time and
+  the class with the larger share 84% of the time. Classes here are taken from the
+  first run's teacher answers, which match the labels on 99.9% of copies.
+- Blended pictures follow the shares closely. In patched pictures the teacher
+  favors the patch's class: with about equal areas it names it 77% of the time.
+  The patch is kept inside the picture, so it often covers the middle. Fine-tuning
+  gets area-based labels, which fit these pictures less well; this may favor
+  distillation in this comparison.
+
+## Final test
+
+`cifar10_test.ipynb` scores the teacher and the students of both runs once on the
+10,000 test images. It needs the outputs of both training notebooks as inputs.
+Each model must first reproduce its dev accuracy.
+
 ## Quality gates
 
 1. The teacher must reach **97%** on dev.

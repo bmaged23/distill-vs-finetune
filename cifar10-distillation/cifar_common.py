@@ -10,6 +10,8 @@ def load_data(root, split, config, device):
     import torch
     from torchvision.datasets import CIFAR10
 
+    # The same official archive from a faster server; torchvision checks its fingerprint after the download.
+    CIFAR10.url = config["data_url"]
     source = CIFAR10(root, train=split != "test", download=True)
     images = torch.from_numpy(source.data).permute(0, 3, 1, 2).contiguous()
     labels = torch.tensor(source.targets)
@@ -41,6 +43,33 @@ def make_view(images, parameters):
     batch = torch.arange(len(images), device=images.device)[:, None, None]
     moved = padded[batch, :, rows[:, :, None], columns[:, None, :]]  # (batch, size, size, channels)
     return moved.permute(0, 3, 1, 2)
+
+
+def mix_tensor(count, view, device):
+    import torch
+
+    return torch.tensor(cifar_plan.mix_parameters(count, view), dtype=torch.float64, device=device)
+
+
+def training_batch(images, index, view, mix):
+    """(pictures, partner numbers, own share) of one batch of a view; without mix, plain views."""
+    import torch
+
+    pictures = make_view(images[index], view[index])
+    if mix is None:
+        return pictures, index, torch.ones(len(index), device=images.device)
+    chosen = mix[index]
+    partner, patched, share = chosen[:, 0].long(), chosen[:, 1].bool(), chosen[:, 2].float()
+    other = make_view(images[partner], view[partner])
+    steps = torch.arange(images.shape[-1], device=images.device)
+    top, left, side = chosen[:, 3, None], chosen[:, 4, None], chosen[:, 5, None]
+    rows = (steps >= top) & (steps < top + side)
+    columns = (steps >= left) & (steps < left + side)
+    patch = (rows[:, :, None] & columns[:, None, :])[:, None]
+    weight = share[:, None, None, None]
+    blended = weight * pictures + (1 - weight) * other
+    mixed = torch.where(patched[:, None, None, None], torch.where(patch, other, pictures), blended)
+    return mixed, partner, share
 
 
 def prepare(images, model, size):

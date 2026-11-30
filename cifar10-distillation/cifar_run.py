@@ -1,6 +1,8 @@
 """Run the experiment in order, stopping when a check fails. Test images are never scored here.
 
-    python cifar_run.py --data DIR --out DIR [--preflight-only]
+    python cifar_run.py --data DIR --out DIR [--config FILE] [--teacher DIR] [--preflight-only]
+
+With --teacher, a trained teacher is reused instead of training a new one.
 
 1. preflight: every step once on a few images, with real weight updates
 2. teacher, then gate 1 (the teacher is accurate enough)
@@ -52,7 +54,9 @@ def execute(cmd, log_path, gpu=0):
         process = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         for line in process.stdout:
             log.write(line)
-            if any(word in line for word in ("step ", "epoch ", "SCORE", "view ", "saved", "Error", "Traceback")):
+            if any(
+                word in line for word in ("step ", "epoch ", "SCORE", "view ", "saved", "ownload", "Error", "Traceback")
+            ):
                 print(f"[GPU{gpu} {log_path.stem}] {line.rstrip()[:240]}", flush=True)
     code = process.wait()
     print(f"{log_path.stem}: {'done' if code == 0 else 'FAILED'} after {(time.time() - started) / 60:.1f} min")
@@ -70,10 +74,20 @@ def best_dev(folder):
     return json.loads((folder / "info.json").read_text(encoding="utf-8"))["best"]["accuracy"]
 
 
-def preflight(out, data):
+def reuse_teacher(source, out):
+    """Copy a trained teacher (weights and record) into this experiment's folder."""
+    (out / "teacher").mkdir(parents=True, exist_ok=True)
+    for name in ("model.pt", "info.json"):
+        shutil.copy(Path(source) / name, out / "teacher" / name)
+
+
+def preflight(out, data, teacher=None):
     """Every kind of step once, on a few images."""
-    name, cmd = train_command(out, data, preflight=True)
-    require(execute(cmd, out / "logs" / f"{name}.log"), "preflight teacher")
+    if teacher:
+        reuse_teacher(teacher, out)
+    else:
+        name, cmd = train_command(out, data, preflight=True)
+        require(execute(cmd, out / "logs" / f"{name}.log"), "preflight teacher")
     outputs = out / "teacher_outputs.pt"
     cmd = command("cifar_outputs.py", "--data", data, "--teacher", out / "teacher", "--out", outputs,
                   "--limit", PREFLIGHT["limit"])  # fmt: skip
@@ -128,20 +142,28 @@ def main(argv=None):
     parser.add_argument("--data", required=True, help="folder where CIFAR-10 is downloaded")
     parser.add_argument("--out", required=True)
 
+    parser.add_argument("--config", help="settings file, default config.json")
+    parser.add_argument("--teacher", help="folder of a trained teacher to reuse")
     parser.add_argument("--preflight-only", action="store_true")
     args = parser.parse_args(argv)
 
     import torch
 
+    if args.config:
+        os.environ["CIFAR_CONFIG"] = str(Path(args.config).resolve())  # every step reads it
     config = cifar_plan.load_config()
+
     out, data = Path(args.out), args.data
     check = out.with_name(out.name + "_preflight")
     shutil.rmtree(check, ignore_errors=True)
-    preflight(check, data)
+    preflight(check, data, args.teacher)
     if args.preflight_only:
         return
-    name, cmd = train_command(out, data)
-    require(execute(cmd, out / "logs" / f"{name}.log"), "teacher training")
+    if args.teacher:
+        reuse_teacher(args.teacher, out)
+    else:
+        name, cmd = train_command(out, data)
+        require(execute(cmd, out / "logs" / f"{name}.log"), "teacher training")
     teacher_dev = best_dev(out / "teacher")
     passed, message = cifar_plan.teacher_gate(teacher_dev, config)
     print(f"GATE 1 {'PASSED' if passed else 'FAILED'}: {message}")

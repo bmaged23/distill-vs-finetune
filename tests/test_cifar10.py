@@ -63,8 +63,42 @@ def test_test_images_are_never_scored_by_the_training_run():
 
 
 def test_notebook_holds_the_current_code():
-    saved = (EXPERIMENT / build_notebook.NOTEBOOK).read_text(encoding="utf-8")
-    assert saved == build_notebook.build(), "run cifar10-distillation/build_notebook.py"
+    for notebook, mixed in ((build_notebook.NOTEBOOK, False), (build_notebook.MIXED_NOTEBOOK, True)):
+        saved = (EXPERIMENT / notebook).read_text(encoding="utf-8")
+        assert saved == build_notebook.build(mixed), "run cifar10-distillation/build_notebook.py"
     for name in build_notebook.FILES:
         if name.endswith(".py"):
             ast.parse((EXPERIMENT / name).read_text(encoding="utf-8"))
+
+
+def test_mixed_pictures_are_fixed_and_their_shares_match_the_patches():
+    first = cifar_plan.mix_parameters(500, 2)
+    assert first == cifar_plan.mix_parameters(500, 2) != cifar_plan.mix_parameters(500, 3)
+    assert sorted(partner for partner, *_ in first) == list(range(500))
+    for _, patched, share, top, left, side in first:
+        assert 0 <= share <= 1 and 0 <= top <= 32 - side and 0 <= left <= 32 - side
+        assert not patched or abs(share - (1 - side * side / 1024)) < 1e-9
+    assert 150 < sum(p[1] for p in first) < 350
+
+
+def test_mixed_settings_change_only_mixing_views_and_student_epochs():
+    mixed = cifar_plan.load_config(EXPERIMENT / "config_mixed.json")
+    assert mixed["mix"] and not CONFIG["mix"] and mixed["views"] == 10 and mixed["student"]["epochs"] == 40
+    different = {key for key in CONFIG if CONFIG[key] != mixed[key]}
+    assert different == {"mix", "views", "student"}
+
+
+def test_paired_difference_counts_images_and_brackets_the_result():
+    first = [1] * 960 + [0] * 40
+    second = [1] * 930 + [0] * 70
+    value, low, high = cifar_plan.paired_difference(first, second)
+    assert abs(value - 3.0) < 1e-9 and 0 < low < value < high
+    assert cifar_plan.paired_difference(first, first) == (0.0, 0.0, 0.0)
+
+
+def test_final_test_notebook_checks_dev_before_it_scores_test():
+    saved = (EXPERIMENT / build_notebook.TEST_NOTEBOOK).read_text(encoding="utf-8")
+    assert saved == build_notebook.build(test=True), "run cifar10-distillation/build_notebook.py"
+    source = (EXPERIMENT / "cifar_evaluate.py").read_text(encoding="utf-8")
+    assert source.index("does not reproduce its dev accuracy") < source.index('"test", config')
+    assert "cifar_train" not in "".join(build_notebook.TEST_FILES)

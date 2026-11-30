@@ -6,10 +6,12 @@
   "dev_images": 5000,
   "split_seed": 42,
   "views": 8,
-  "teacher": {"epochs": 6, "batch_size": 128, "learning_rate": 0.00005, "weight_decay": 0.05},
+  "teacher": {"epochs": 6, "batch_size": 128, "learning_rate": 5e-05, "weight_decay": 0.05},
   "student": {"epochs": 24, "batch_size": 256, "learning_rate": 0.001, "weight_decay": 0.05},
   "warmup_share": 0.05,
   "distill_temperature": 4.0,
   "distill_alpha": 0.5,
-  "gates": {"teacher_dev_accuracy": 0.97, "teacher_lead_over_fine_tuning": 0.02}
+  "gates": {"teacher_dev_accuracy": 0.97, "teacher_lead_over_fine_tuning": 0.02},
+  "data_url": "https://huggingface.co/datasets/MIT-OL-AI-D/cifar-10-python/resolve/main/cifar-10-python.tar.gz",
+  "mix": false
 }

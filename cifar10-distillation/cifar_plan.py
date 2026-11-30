@@ -2,6 +2,7 @@
 
 import json
 import math
+import os
 import random
 from pathlib import Path
 
@@ -13,7 +14,9 @@ TEACHER_VIEW_OFFSET = 1000  # the teacher trains on other views than the ones wh
 SEED = 1  # every run is trained once
 
 
-def load_config(path=CONFIG):
+def load_config(path=None):
+    """The given settings file, or the one named in CIFAR_CONFIG, or config.json."""
+    path = path or os.environ.get("CIFAR_CONFIG") or CONFIG
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
@@ -39,6 +42,27 @@ def view_parameters(count, view):
     return [(rng.randint(0, 2 * PADDING), rng.randint(0, 2 * PADDING), rng.random() < 0.5) for _ in range(count)]
 
 
+def mix_parameters(count, view, size=32):
+    """For every image of a view: (partner, patched, own share, top, left, side).
+
+    Half of the images are blended with their partner (mixup), half get a square patch of it (CutMix).
+    The own share is the part of the picture that still belongs to the image. Depends only on the view number.
+    """
+    rng = random.Random(9000 + view)
+    partners = list(range(count))
+    rng.shuffle(partners)
+    result = []
+    for partner in partners:
+        patched = rng.random() < 0.5
+        share, top, left, side = rng.betavariate(1.0, 1.0), 0, 0, 0
+        if patched:
+            side = round(size * math.sqrt(1 - share))
+            top, left = rng.randint(0, size - side), rng.randint(0, size - side)
+            share = 1 - side * side / (size * size)
+        result.append((partner, patched, share, top, left, side))
+    return result
+
+
 def epoch_view(epoch, views):
     return epoch % views
 
@@ -61,6 +85,20 @@ def learning_rate_factor(step, total_steps, warmup_steps):
         return (step + 1) / warmup_steps
     progress = (step - warmup_steps) / max(1, total_steps - warmup_steps)
     return 0.5 * (1 + math.cos(math.pi * min(1.0, progress)))
+
+
+def paired_difference(first, second, rounds=1000, seed=0):
+    """(difference, low, high) in accuracy points between two models on the same images.
+
+    first and second hold 1 for a correct image and 0 otherwise. The 95% interval comes from drawing the images
+    again at random (a bootstrap), which shows how much the difference depends on the images tested.
+    """
+    differences = [a - b for a, b in zip(first, second, strict=True)]
+    count = len(differences)
+    rng = random.Random(seed)
+    draws = sorted(sum(rng.choices(differences, k=count)) for _ in range(rounds))
+    low, high = draws[int(0.025 * rounds)], draws[int(0.975 * rounds) - 1]
+    return tuple(100 * value / count for value in (sum(differences), low, high))
 
 
 def teacher_gate(teacher_dev, config):
