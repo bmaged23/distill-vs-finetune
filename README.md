@@ -7,13 +7,16 @@ This project trains one small model both ways on English and Arabic
 voice-assistant commands, compares the results on the same test set, and
 publishes the better model to Hugging Face.
 
-> 🚧 **Beta: we are still working on this project.** The comparison of
-> fine-tuning and distillation (M8) has no final results yet. Code, settings and
-> results may change, and the project is not ready for production use.
+**Model:** [`bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR`](https://huggingface.co/bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR)
+(fine-tuned LoRA adapter, public beta)
 
-> **Status (2026-11-30):** a first comparison on dev (one seed) puts fine-tuning
-> ahead of three distillation methods with `Qwen3.5-0.8B`. More seeds and the test
-> evaluation are still to do. Earlier results below for `Qwen3-0.6B` are kept for reference.
+> 🚧 **Beta: we are still working on this project.** The test results come from
+> one training run per method. Code, settings and results may change, and the
+> project is not ready for production use.
+
+> **Status (2026-11-30):** on the test set (one seed) fine-tuning beats three
+> distillation methods with `Qwen3.5-0.8B`. The fine-tuned model is
+> published; more seeds are still to do. Earlier results below for `Qwen3-0.6B` are kept for reference.
 > Items marked *proposed* are not final.
 
 ## Contents
@@ -363,6 +366,12 @@ Run E is much longer and needs its own version that fits Kaggle's session limit.
 
 ## Publishing to Hugging Face
 
+**Published 2026-11-30:** [`bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR`](https://huggingface.co/bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR),
+public. It holds the fine-tuned LoRA adapter (run B, seed 1), its settings, the
+system prompt and a model card. Unlike the plan below, it was made public
+directly, no merged model was uploaded, and the example code on the model card
+has not been run against the uploaded files yet.
+
 The better model of **B (fine-tuned)** and **C (distilled)** is published.
 The rules below are *proposed*.
 
@@ -452,7 +461,7 @@ Hugging Face Spaces is another option.
 | M7 | Teacher labeling | Labels for C and D saved and checked | C done; D parked |
 | M8 | **Distillation** | C and D trained with teacher labels, 3 seeds each | In progress |
 | M9 | **Comparison** | Fine-tuning vs distillation: results table, charts and error analysis | Planned |
-| M10 | Model release | The better of B and C verified and published on Hugging Face | Planned |
+| M10 | Model release | The better of B and C verified and published on Hugging Face | Published; usage example untested |
 | M11 | Automated releases | A version tag produces a release after approval | Planned |
 | M12 | Presentation | Final README, Docker decision, optional demo and LinkedIn post | Planned |
 
@@ -589,6 +598,32 @@ sentences and scores each on dev against human labels.
   10 MB of text answers).
 - One seed and dev data only. These are not the final test results, and they
   apply to this teacher, student and task.
+
+#### Final test results, one seed
+
+5,948 test rows against human labels (`results/comparison_test_seed1.json`),
+answered with vLLM by `notebooks/08_test.ipynb`.
+
+| Method | Intent correct | Full answer correct | Slot F1 | Intent macro-F1 | Usable | Arabic / English intent |
+|---|---|---|---|---|---|---|
+| **B: fine-tuning** | **77.4%** | **56.8%** | **0.692** | **0.762** | 97.6% | 69.5% / 85.2% |
+| C-logit | 69.6% | 36.0% | 0.476 | 0.712 | 97.0% | 62.8% / 76.3% |
+| C-text | 69.5% | 35.2% | 0.474 | 0.697 | 98.1% | 63.8% / 75.3% |
+| C-combined | 69.3% | 35.9% | 0.473 | 0.706 | 97.4% | 63.0% / 75.7% |
+
+- Fine-tuning is ahead of every distillation method by about 8 points on intents
+  and 21 points on full answers (95% bootstrap intervals over test rows: about 7
+  to 9 and 20 to 22 points).
+- The distillation methods are within 0.3 points on intents. C-logit is 0.9 points
+  above C-text on full answers (interval 0.1 to 1.7); with one seed this is too
+  small to count as a real advantage.
+- Without the flagged Arabic rows: B 79.7% intents and 59.0% full answers; the
+  distillation methods about 71.8% and 37%.
+- Before testing, each model answered dev again with vLLM: 99.6% to 99.8% of
+  answers were identical to transformers and scores differed by under 0.1 points.
+- vLLM answered about 11 rows per second against 5.6 with transformers, but its
+  10-minute first start made this small job slower overall.
+- One seed only. The teacher, student and task limit how far this carries.
 
 ### Teacher dataset (built 2026-11-29)
 

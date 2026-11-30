@@ -27,6 +27,8 @@
 - Preflight gate and detailed training, runner, scoring and GPU logs.
 - The bundle can be split into pieces for size-limited uploads; the notebook joins them.
 - First comparison results: fine-tuning and three distillation methods on dev.
+- Final test results, scored with vLLM after a check against the dev scores.
+- The fine-tuned adapter is published on [Hugging Face](https://huggingface.co/bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR).
 - vLLM labeler and a speed test, including two quantized larger models.
 - Qwen3-8B test that saves top-50 token probabilities for logit distillation.
 - The vLLM notebook links libcuda, which vLLM needs to compile kernels on Kaggle.
