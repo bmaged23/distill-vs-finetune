@@ -369,8 +369,10 @@ Run E is much longer and needs its own version that fits Kaggle's session limit.
 **Published 2026-11-30:** [`bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR`](https://huggingface.co/bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR),
 public. It holds the fine-tuned LoRA adapter (run B, seed 1), its settings, the
 system prompt and a model card. Unlike the plan below, it was made public
-directly, no merged model was uploaded, and the example code on the model card
-has not been run against the uploaded files yet.
+directly and no merged model was uploaded. On the same day
+`notebooks/09_model_check.ipynb` ran the model card's example on a Kaggle T4
+after removing Kaggle's `torchao` package: it passed, and 20 of 20 dev commands
+matched the answers saved during evaluation.
 
 The better model of **B (fine-tuned)** and **C (distilled)** is published.
 The rules below are *proposed*.
@@ -461,7 +463,7 @@ Hugging Face Spaces is another option.
 | M7 | Teacher labeling | Labels for C and D saved and checked | C done; D parked |
 | M8 | **Distillation** | C and D trained with teacher labels, 3 seeds each | In progress |
 | M9 | **Comparison** | Fine-tuning vs distillation: results table, charts and error analysis | Planned |
-| M10 | Model release | The better of B and C verified and published on Hugging Face | Published; usage example untested |
+| M10 | Model release | The better of B and C verified and published on Hugging Face | Done |
 | M11 | Automated releases | A version tag produces a release after approval | Planned |
 | M12 | Presentation | Final README, Docker decision, optional demo and LinkedIn post | Planned |
 
