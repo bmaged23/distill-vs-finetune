@@ -25,6 +25,11 @@ STYLE = """
   .first { fill: #257de0; }
   .second { fill: #f47230; }
   .muted { fill: #a8a8a8; }
+  .bar { transform-origin: 180px 0; animation: grow 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .shown { animation: appear 0.4s ease-out both; }
+  @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .bar, .shown { animation: none; } }
   text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
   @media (prefers-color-scheme: dark) {
     .surface { fill: #191919; }
@@ -43,13 +48,15 @@ def text(x, y, content, css, anchor="start"):
     return f'<text x="{x:g}" y="{y:g}" class="{css}" text-anchor="{anchor}">{escape(content)}</text>'
 
 
-def bar(y, height, value, css, tooltip):
+def bar(y, height, value, css, tooltip, delay=0.0):
     """A bar from the baseline with a rounded data end."""
     end, radius = LEFT + PLOT * value, 4
     path = (f"M{LEFT},{y:g} H{end - radius:.1f} Q{end:.1f},{y:g} {end:.1f},{y + radius:g} "
             f"V{y + height - radius:g} Q{end:.1f},{y + height:g} {end - radius:.1f},{y + height:g} H{LEFT} Z")  # fmt: skip  # noqa: E501
-    return (f'<path d="{path}" class="{css}"><title>{escape(tooltip)}</title></path>'
-            + text(end + 6, y + height / 2 + 4, f"{value:.1%}", "value"))  # fmt: skip
+    return (f'<path d="{path}" class="bar {css}" style="animation-delay:{delay:.2f}s">'
+            f"<title>{escape(tooltip)}</title></path>"
+            f'<g class="shown" style="animation-delay:{delay + 0.8:.2f}s">'
+            + text(end + 6, y + height / 2 + 4, f"{value:.1%}", "value") + "</g>")  # fmt: skip
 
 
 def grid(top, bottom):
@@ -92,7 +99,7 @@ def scores_chart(result):
             row = top + 6 + index * 28
             value = runs[run]["all_rows"]["overall"][key]
             parts.append(text(LEFT - 10, row + 13, name, "label", "end"))
-            parts.append(bar(row, 18, value, "first" if run == "B" else "muted", f"{name}: {value:.1%}"))
+            parts.append(bar(row, 18, value, "first" if run == "B" else "muted", f"{name}: {value:.1%}", index * 0.15))
         y = top + 4 * 28 + 48
     note = f"MASSIVE test split, {result['rows']:,} English and Arabic sentences, one training run per method."
     parts.append(text(16, y - 2, note, "note"))
@@ -115,7 +122,7 @@ def languages_chart(result):
             parts.append(text(LEFT - 10, row + 21, name, "label", "end"))
             for offset, css, lang, language in ((0, "first", "en-US", "English"), (18, "second", "ar-SA", "Arabic")):
                 value = runs[run]["all_rows"][lang][key]
-                parts.append(bar(row + offset, 16, value, css, f"{name}, {language}: {value:.1%}"))
+                parts.append(bar(row + offset, 16, value, css, f"{name}, {language}: {value:.1%}", index * 0.15))
         y = top + 4 * 44 + 48
     parts.append(text(16, y - 2, "Arabic is harder than English for every method.", "note"))
     keys = [(key, label, lang, f" in {language}") for key, label in PANELS

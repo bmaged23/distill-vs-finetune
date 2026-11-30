@@ -68,3 +68,15 @@ def test_split_pieces_join_back_to_the_same_file(tmp_path):
     assert [p.name for p in parts] == ["b.zip.part00", "b.zip.part01", "b.zip.part02"]
     assert sorted(tmp_path.glob("b.zip.part*")) == parts
     assert b"".join(p.read_bytes() for p in parts) == source.read_bytes()
+
+
+def test_bundle_adds_the_comparison_files_only_when_they_exist(tmp_path):
+    data = tmp_path / "data"
+    data.mkdir()
+    for name in make_kaggle_bundle.DATA:
+        (data / name).write_text("{}")
+    without = make_kaggle_bundle.bundle(data, tmp_path / "a.zip")
+    assert not any("shared_" in name for name in without)
+    for name in make_kaggle_bundle.LATER_DATA:
+        (data / name).write_text("{}")
+    assert len(make_kaggle_bundle.bundle(data, tmp_path / "b.zip")) == len(without) + 2

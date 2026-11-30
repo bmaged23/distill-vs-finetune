@@ -36,15 +36,16 @@ DATA = [
     "teacher_check.jsonl",
     "teacher_confirm.jsonl",
     "teacher_test.jsonl",
-    "shared_human.jsonl",
-    "shared_teacher.jsonl",
 ]
+# Made after the teacher has labeled the data (prepare_distill.py); packed when present.
+LATER_DATA = ["shared_human.jsonl", "shared_teacher.jsonl"]
 
 
 def bundle(data_dir, out_path, root=ROOT):
     files = [(root / "scripts" / name, f"scripts/{name}") for name in SCRIPTS]
     files += [(root / "configs" / name, f"configs/{name}") for name in CONFIGS]
-    files += [(Path(data_dir) / name, f"data/{name}") for name in DATA]
+    later = [name for name in LATER_DATA if (Path(data_dir) / name).is_file()]
+    files += [(Path(data_dir) / name, f"data/{name}") for name in DATA + later]
     missing = [str(source) for source, _ in files if not source.is_file()]
     if missing:
         raise SystemExit(f"missing files: {', '.join(missing)}")
