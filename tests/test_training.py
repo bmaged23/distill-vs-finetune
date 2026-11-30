@@ -69,7 +69,8 @@ def test_settings_and_bundle_are_complete():
     source += (ROOT / "scripts" / "student.py").read_text(encoding="utf-8")
     assert all(f'"{key}"' in source for key in config)
     assert {"train.py", "run_experiments.py"} <= set(make_kaggle_bundle.SCRIPTS)
-    assert {f"{file}.jsonl" for file, _ in run_experiments.RUNS.values()} <= set(make_kaggle_bundle.DATA)
+    packed = set(make_kaggle_bundle.DATA + make_kaggle_bundle.LATER_DATA)
+    assert {f"{file}.jsonl" for file, _ in run_experiments.RUNS.values()} <= packed
 
 
 def test_finetune_notebook_is_clean():

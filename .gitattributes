@@ -1,0 +1,2 @@
+# Generated reports are not source code: leave them out of GitHub's language statistics.
+results/*.html linguist-generated=true

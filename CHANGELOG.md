@@ -29,6 +29,8 @@
 - First comparison results: fine-tuning and three distillation methods on dev.
 - Final test results, scored with vLLM after a check against the dev scores.
 - Result charts and a results summary at the top of the README.
+- Shorter README with installation, usage and reproduction steps; details moved to `docs/`.
+- Animated charts, the model card and the scripts that summarize the dev and test results.
 - The fine-tuned adapter is published on [Hugging Face](https://huggingface.co/bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR).
 - vLLM labeler and a speed test, including two quantized larger models.
 - Qwen3-8B test that saves top-50 token probabilities for logit distillation.
