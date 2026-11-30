@@ -11,31 +11,13 @@ One small model, `Qwen3.5-0.8B`, was trained both ways to understand
 voice-assistant commands, written as text, in **English and Arabic**, then
 compared on the same unseen test set.
 
-**Fine-tuning won.** The winning model is on
-[Hugging Face](https://huggingface.co/bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR).
-
-```text
-Input:  wake me up at seven am
-Output: {"intent":"alarm_set","slots":[{"name":"time","value":"seven am"}]}
-```
-
-## Contents
-
-- [Results](#results)
-- [How it works](#how-it-works)
-- [Use the model](#use-the-model)
-- [Installation](#installation)
-- [Reproduce the project](#reproduce-the-project)
-- [Project structure](#project-structure)
-- [CI/CD](#cicd)
-- [Limitations](#limitations)
-- [Roadmap](#roadmap)
-- [Documentation](#documentation)
-- [License and credits](#license-and-credits)
-
 ## Results
 
-Test set: 5,948 sentences, scored against human labels.
+### 🏆 Fine-tuning won: 77.4% vs 69.6% on intent, 56.8% vs 36.0% on full answers
+
+Best distillation score shown for each. Test set: 5,948 unseen sentences, scored against human labels.
+
+**[Try the winning model on Hugging Face →](https://huggingface.co/bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR)**
 
 ![Animated bar chart: fine-tuning reaches 77.4% correct intents and 56.8% fully correct answers; the three distillation methods about 69.5% and 36%](results/charts/test_scores.svg)
 
@@ -60,19 +42,33 @@ Test set: 5,948 sentences, scored against human labels.
 Full tables: [experiments and results](docs/experiments.md) ·
 [error analysis](docs/comparison-dev.md)
 
+## Contents
+
+- [Results](#results)
+- [What it does](#what-it-does)
+- [How it works](#how-it-works)
+- [Use the model](#use-the-model)
+- [Installation](#installation)
+- [Reproduce the project](#reproduce-the-project)
+- [Project structure](#project-structure)
+- [CI/CD](#cicd)
+- [Limitations](#limitations)
+- [Roadmap](#roadmap)
+- [Documentation](#documentation)
+- [License and credits](#license-and-credits)
+
+## What it does
+
+```text
+Input:  wake me up at seven am
+Output: {"intent":"alarm_set","slots":[{"name":"time","value":"seven am"}]}
+```
+
 ## How it works
 
-```mermaid
-flowchart LR
-    data[MASSIVE<br/>English + Arabic] --> clean[Clean and format]
-    clean --> human[Human labels]
-    clean --> teacher[Teacher answers<br/>Qwen3.5-9B]
-    human --> ft[Fine-tuning]
-    teacher --> kd[Distillation<br/>text, logit, combined]
-    ft --> test[Same dev and test sets]
-    kd --> test
-    test --> hf[Publish the winner<br/>to Hugging Face]
-```
+![Animated training flow: the same 3,945 sentences train one student with human labels (fine-tuning) and three students from the Qwen3.5-9B teacher (text, logit and combined distillation)](docs/assets/training-flow.svg)
+
+![Animated evaluation flow: dev set, vLLM check, test set, then the winner is published](docs/assets/evaluation-flow.svg)
 
 | Part | Choice |
 |---|---|
@@ -136,8 +132,9 @@ cd distill-vs-finetune
 # Check that everything works
 uv run --no-project --python 3.12 --with pytest==9.2.0 --with pyyaml==6.0.4 python -m pytest -q
 
-# Redraw the result charts
+# Redraw the result charts and flow diagrams
 python3 scripts/make_charts.py
+python3 scripts/make_diagrams.py
 ```
 
 ## Reproduce the project
@@ -218,6 +215,8 @@ Datasets, teacher answers, predictions and Kaggle result files are not stored in
 Git. The trained adapter is on Hugging Face.
 
 ## CI/CD
+
+![Animated CI/CD flow: lint, tests and a secret scan on every change; version tags create a release](docs/assets/ci-cd-flow.svg)
 
 **Continuous integration** runs on every push and pull request
 ([workflow](.github/workflows/ci.yml)):

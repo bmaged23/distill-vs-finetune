@@ -15,32 +15,24 @@ PANELS = [("intent_accuracy", "Intent correct"), ("exact_match", "Full answer co
 WIDTH, LEFT, RIGHT = 720, 180, 64
 PLOT = WIDTH - LEFT - RIGHT
 STYLE = """
-  .surface { fill: #ffffff; }
-  .title { fill: #191919; font-size: 17px; font-weight: 600; }
-  .panel { fill: #191919; font-size: 13px; font-weight: 600; }
-  .label, .value { fill: #191919; font-size: 12px; }
-  .note, .tick { fill: #666666; font-size: 11px; }
-  .grid { stroke: #e7e7e7; stroke-width: 1; }
-  .axis { stroke: #c2c2c2; stroke-width: 1; }
-  .first { fill: #257de0; }
-  .second { fill: #f47230; }
-  .muted { fill: #a8a8a8; }
+  .surface { fill: #0f1419; }
+  .title { fill: #f0f3f6; font-size: 17px; font-weight: 600; }
+  .panel { fill: #f0f3f6; font-size: 13px; font-weight: 600; }
+  .label, .value { fill: #f0f3f6; font-size: 12px; }
+  .note, .tick { fill: #9aa7b4; font-size: 11px; }
+  .grid { stroke: #222c38; stroke-width: 1; }
+  .axis { stroke: #3a4757; stroke-width: 1; }
+  .first { fill: #338ced; }
+  .second { fill: #e76624; }
+  .muted { fill: #566273; }
   .bar { transform-origin: 180px 0; animation: grow 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   .shown { animation: appear 0.4s ease-out both; }
+  .sweep { animation: sweep 3.6s ease-in-out infinite backwards; }
   @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .bar, .shown { animation: none; } }
+  @keyframes sweep { 0% { transform: translateX(0); } 60%, 100% { transform: translateX(620px); } }
+  @media (prefers-reduced-motion: reduce) { .bar, .shown { animation: none; } .sweep { display: none; } }
   text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-  @media (prefers-color-scheme: dark) {
-    .surface { fill: #191919; }
-    .title, .panel, .label, .value { fill: #efefef; }
-    .note, .tick { fill: #9c9c9c; }
-    .grid { stroke: #303030; }
-    .axis { stroke: #474747; }
-    .first { fill: #338ced; }
-    .second { fill: #e76624; }
-    .muted { fill: #6b6b6b; }
-  }
 """
 
 
@@ -53,8 +45,12 @@ def bar(y, height, value, css, tooltip, delay=0.0):
     end, radius = LEFT + PLOT * value, 4
     path = (f"M{LEFT},{y:g} H{end - radius:.1f} Q{end:.1f},{y:g} {end:.1f},{y + radius:g} "
             f"V{y + height - radius:g} Q{end:.1f},{y + height:g} {end - radius:.1f},{y + height:g} H{LEFT} Z")  # fmt: skip  # noqa: E501
-    return (f'<path d="{path}" class="bar {css}" style="animation-delay:{delay:.2f}s">'
+    clip = f"c{y:g}"
+    return (f'<g class="bar" style="animation-delay:{delay:.2f}s"><path d="{path}" class="{css}">'
             f"<title>{escape(tooltip)}</title></path>"
+            f'<clipPath id="{clip}"><path d="{path}"/></clipPath><g clip-path="url(#{clip})" pointer-events="none">'
+            f'<rect x="{LEFT - 70}" y="{y:g}" width="60" height="{height}" fill="url(#shine)" class="sweep" '
+            f'style="animation-delay:{delay + 1.2:.2f}s"/></g></g>'
             f'<g class="shown" style="animation-delay:{delay + 0.8:.2f}s">'
             + text(end + 6, y + height / 2 + 4, f"{value:.1%}", "value") + "</g>")  # fmt: skip
 
@@ -74,7 +70,9 @@ def chart(title, description, height, body):
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" viewBox="0 0 {WIDTH} {height}" '
         f'role="img" aria-labelledby="t d"><title id="t">{escape(title)}</title><desc id="d">{escape(description)}'
-        f'</desc><style>{STYLE}</style><rect width="{WIDTH}" height="{height}" rx="8" class="surface"/>'
+        f'</desc><style>{STYLE}</style><defs><linearGradient id="shine"><stop offset="0" stop-color="#fff" '
+        f'stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" '
+        f'stop-opacity="0"/></linearGradient></defs><rect width="{WIDTH}" height="{height}" rx="14" class="surface"/>'
         + text(16, 28, title, "title")
         + body
         + "</svg>\n"
