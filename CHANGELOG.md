@@ -29,6 +29,11 @@
 - First comparison results: fine-tuning and three distillation methods on dev.
 - Final test results, scored with vLLM after a check against the dev scores.
 - A workflow that creates a GitHub release for a version tag.
+- Experiment 2 in the main README, with an animated chart of the test results.
+- Experiment 2: final test results for the teacher and all eight students.
+- Experiment 2: a final test notebook that scores every model once.
+- Experiment 2: a mixed-image run that reuses the teacher, with dev results.
+- Experiment 2, with first dev results: fine-tuning vs distillation on CIFAR-10, with quality gates and a self-contained notebook.
 - Animated flow diagrams for training, evaluation and CI/CD; chart bars animate continuously.
 - Result charts and a results summary at the top of the README.
 - Shorter README with installation, usage and reproduction steps; details moved to `docs/`.

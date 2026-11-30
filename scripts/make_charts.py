@@ -28,10 +28,13 @@ STYLE = """
   .bar { transform-origin: 180px 0; animation: grow 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   .shown { animation: appear 0.4s ease-out both; }
   .sweep { animation: sweep 3.6s ease-in-out infinite backwards; }
+  .lead { animation: grow 1.1s ease-out both, glow 2.8s ease-in-out 1.6s infinite; }
+  @keyframes glow { 50% { opacity: 0.65; } }
+  .whisker { stroke: #f0f3f6; stroke-width: 1.5; fill: none; }
   @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
   @keyframes sweep { 0% { transform: translateX(0); } 60%, 100% { transform: translateX(620px); } }
-  @media (prefers-reduced-motion: reduce) { .bar, .shown { animation: none; } .sweep { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .bar, .shown, .lead { animation: none; } .sweep { display: none; } }
   text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 """
 
@@ -128,6 +131,62 @@ def languages_chart(result):
     return chart("Test results by language", describe(runs, keys), y + 12, "".join(parts))
 
 
+METHOD_NAMES = {"C-hard": "Chosen class", "C-soft": "Probabilities", "C-combined": "Both combined"}
+
+
+def leads_chart(result):
+    """Distillation's lead over fine-tuning in accuracy points, with 95% intervals, for both image runs."""
+    low_end, high_end = -0.5, 1.5
+
+    def x(points):
+        return LEFT + PLOT * (points - low_end) / (high_end - low_end)
+
+    parts, summary = [], []
+    for position, css, name in ((16, "muted", "First run"), (110, "first", "Mixed images")):
+        parts.append(f'<rect x="{position}" y="42" width="12" height="12" rx="3" class="{css}"/>')
+        parts.append(text(position + 18, 52, name, "label"))
+    top, step = 72, 50
+    bottom = top + 3 * step
+    for tick in (-0.5, 0.0, 0.5, 1.0, 1.5):
+        css = "axis" if tick == 0 else "grid"
+        parts.append(f'<line x1="{x(tick):g}" y1="{top}" x2="{x(tick):g}" y2="{bottom}" class="{css}"/>')
+        parts.append(text(x(tick), bottom + 14, "0" if tick == 0 else f"{tick:+.1f}", "tick", "middle"))
+    differences = result["differences_from_fine_tuning"]
+    for index, run in enumerate(("C-hard", "C-soft", "C-combined")):
+        row = top + 6 + index * step
+        parts.append(text(LEFT - 10, row + 22, METHOD_NAMES[run], "label", "end"))
+        for offset, css, experiment, label in (
+            (0, "muted", "first", "first run"),
+            (20, "first", "mixed", "mixed images"),
+        ):
+            entry = differences[f"{experiment}/{run} minus {experiment}/B"]
+            value, (low, high) = entry["points"], entry["interval_95"]
+            y, delay = row + offset, index * 0.15 + offset / 100
+            tip = f"{run}, {label}: {value:+.2f} points, 95% interval {low:+.2f} to {high:+.2f}"
+            summary.append(tip + ".")
+            left, width = min(x(0), x(value)), abs(x(value) - x(0))
+            parts.append(
+                f'<g class="lead" style="animation-delay:{delay:.2f}s;transform-origin:{x(0):g}px 0">'
+                f'<rect x="{left:.1f}" y="{y}" width="{width:.1f}" height="18" rx="3" class="{css}">'
+                f"<title>{escape(tip)}</title></rect></g>"
+                f'<g class="shown" style="animation-delay:{delay + 0.8:.2f}s">'
+                f'<path d="M{x(low):.1f},{y + 9} H{x(high):.1f} M{x(low):.1f},{y + 4} v10 M{x(high):.1f},{y + 4} v10" '
+                f'class="whisker"/>' + text(x(high) + 8, y + 13, f"{value:+.2f}", "value") + "</g>"
+            )
+    note = "Points of test accuracy above fine-tuning in the same run. Lines: 95% intervals. One training per model."
+    parts.append(text(16, bottom + 36, note, "note"))
+    title = "CIFAR-10: how far distillation led fine-tuning"
+    return chart(title, " ".join(summary), bottom + 50, "".join(parts))
+
+
+def draw_leads(result_path, out_dir):
+    result = json.loads(Path(result_path).read_text(encoding="utf-8"))
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "cifar_test_leads.svg").write_text(leads_chart(result), encoding="utf-8")
+    return "cifar_test_leads.svg"
+
+
 def draw(result_path, out_dir):
     result = json.loads(Path(result_path).read_text(encoding="utf-8"))
     out = Path(out_dir)
@@ -142,4 +201,7 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     source = args[0] if args else ROOT / "results" / "comparison_test_seed1.json"
     target = args[1] if len(args) > 1 else ROOT / "results" / "charts"
-    print("wrote", ", ".join(draw(source, target)))
+    names = draw(source, target)
+    if not args:
+        names.append(draw_leads(ROOT / "cifar10-distillation" / "results_test.json", target))
+    print("wrote", ", ".join(names))

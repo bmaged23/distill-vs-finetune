@@ -29,3 +29,11 @@ def test_saved_flow_diagrams_are_valid_current_and_animated(tmp_path):
         ET.fromstring(svg)
         assert (ROOT / "docs" / "assets" / name).read_text(encoding="utf-8") == svg, f"run make_diagrams.py: {name}"
         assert "animateMotion" in svg and "prefers-reduced-motion" in svg
+
+
+def test_saved_image_experiment_chart_is_current(tmp_path):
+    name = make_charts.draw_leads(ROOT / "cifar10-distillation" / "results_test.json", tmp_path)
+    svg = (tmp_path / name).read_text(encoding="utf-8")
+    ET.fromstring(svg)
+    assert (ROOT / "results" / "charts" / name).read_text(encoding="utf-8") == svg, "run make_charts.py"
+    assert "+0.84" in svg and "prefers-reduced-motion" in svg
