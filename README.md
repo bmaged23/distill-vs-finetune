@@ -11,31 +11,13 @@ One small model, `Qwen3.5-0.8B`, was trained both ways to understand
 voice-assistant commands, written as text, in **English and Arabic**, then
 compared on the same unseen test set.
 
-**Fine-tuning won.** The winning model is on
-[Hugging Face](https://huggingface.co/bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR).
-
-```text
-Input:  wake me up at seven am
-Output: {"intent":"alarm_set","slots":[{"name":"time","value":"seven am"}]}
-```
-
-## Contents
-
-- [Results](#results)
-- [How it works](#how-it-works)
-- [Use the model](#use-the-model)
-- [Installation](#installation)
-- [Reproduce the project](#reproduce-the-project)
-- [Project structure](#project-structure)
-- [CI/CD](#cicd)
-- [Limitations](#limitations)
-- [Roadmap](#roadmap)
-- [Documentation](#documentation)
-- [License and credits](#license-and-credits)
-
 ## Results
 
-Test set: 5,948 sentences, scored against human labels.
+### 🏆 Fine-tuning won: 77.4% vs 69.6% on intent, 56.8% vs 36.0% on full answers
+
+Best distillation score shown for each. Test set: 5,948 unseen sentences, scored against human labels.
+
+**[Try the winning model on Hugging Face →](https://huggingface.co/bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR)**
 
 ![Animated bar chart: fine-tuning reaches 77.4% correct intents and 56.8% fully correct answers; the three distillation methods about 69.5% and 36%](results/charts/test_scores.svg)
 
@@ -59,6 +41,28 @@ Test set: 5,948 sentences, scored against human labels.
 
 Full tables: [experiments and results](docs/experiments.md) ·
 [error analysis](docs/comparison-dev.md)
+
+## Contents
+
+- [Results](#results)
+- [What it does](#what-it-does)
+- [How it works](#how-it-works)
+- [Use the model](#use-the-model)
+- [Installation](#installation)
+- [Reproduce the project](#reproduce-the-project)
+- [Project structure](#project-structure)
+- [CI/CD](#cicd)
+- [Limitations](#limitations)
+- [Roadmap](#roadmap)
+- [Documentation](#documentation)
+- [License and credits](#license-and-credits)
+
+## What it does
+
+```text
+Input:  wake me up at seven am
+Output: {"intent":"alarm_set","slots":[{"name":"time","value":"seven am"}]}
+```
 
 ## How it works
 
