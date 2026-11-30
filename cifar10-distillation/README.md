@@ -2,7 +2,7 @@
 
 [← Back to the project README](../README.md)
 
-**Status:** dev results below (2026-11-30). The test images have not been scored.
+**Status:** finished; final test results below (2026-11-30).
 
 The [first experiment](../README.md#results) used a large language model as the
 teacher, and that teacher was no better than the fine-tuned student. This one
@@ -18,6 +18,30 @@ it is clearly better than fine-tuning.
 | Student | `mobilenetv3_small_050.lamb_in1k`, pretrained (about 0.6 million parameters with 10 classes) |
 | Images | 45,000 for training, 5,000 for dev, 10,000 for the final test |
 | Repeats | One training per method |
+
+## Final test results
+
+10,000 images, each model scored once (`results_test.json`). The teacher scored
+**98.42%**. In brackets: the lead over that run's fine-tuning in points, with a
+95% interval from drawing the test images again at random.
+
+| Student (0.58 million parameters) | First run | Mixed images |
+|---|---|---|
+| **B: fine-tuning** | 92.42% | 92.61% |
+| C-hard | 92.62% (+0.20; -0.05 to +0.46) | 93.45% (+0.84; +0.42 to +1.22) |
+| C-soft | 92.58% (+0.16; -0.23 to +0.57) | 93.26% (+0.65; +0.27 to +1.04) |
+| C-combined | 92.75% (+0.33; -0.06 to +0.72) | 93.31% (+0.70; +0.28 to +1.10) |
+
+- **With mixed images, every distilled student beat fine-tuning**, by 0.65 to 0.84
+  points, and all three intervals are above zero.
+- Without mixing, the leads were 0.16 to 0.33 points and every interval includes
+  zero: this test does not separate them.
+- The intervals cover only which images were tested. Each model was trained once,
+  so they do not show how much a second training would differ.
+- Copying the teacher's chosen class (`C-hard`) did as well as using its
+  probabilities.
+- The mixed run trained longer, so compare students within a column. The patch
+  placement noted above may favor distillation in the mixed run.
 
 ## Results on dev
 

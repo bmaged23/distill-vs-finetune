@@ -4,16 +4,21 @@
 [![Model on Hugging Face](https://img.shields.io/badge/Hugging%20Face-model-yellow)](https://huggingface.co/bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
-**Does a small language model learn better from human labels (fine-tuning) or
-from a large model's answers (distillation)?**
+**Does a small model learn better from human labels (fine-tuning) or from a
+larger model's answers (distillation)?**
 
-One small model, `Qwen3.5-0.8B`, was trained both ways to understand
-voice-assistant commands, written as text, in **English and Arabic**, then
-compared on the same unseen test set.
+Two experiments test this, each comparing both ways on the same unseen test set:
+
+| Experiment | Task | Teacher → student | Result |
+|---|---|---|---|
+| [1. Language](#experiment-1-voice-commands) | Voice commands as text, **English and Arabic** | `Qwen3.5-9B` → `Qwen3.5-0.8B` | **Fine-tuning won** by 8 points on intents |
+| [2. Images](#experiment-2-images) | 10 kinds of objects (CIFAR-10) | ConvNeXt-Tiny → MobileNetV3-Small 0.5 | **Distillation led** by 0.65 to 0.84 points with mixed images |
 
 ## Results
 
-### 🏆 Fine-tuning won: 77.4% vs 69.6% on intent, 56.8% vs 36.0% on full answers
+### Experiment 1: voice commands
+
+**🏆 Fine-tuning won: 77.4% vs 69.6% on intent, 56.8% vs 36.0% on full answers**
 
 Best distillation score shown for each. Test set: 5,948 unseen sentences, scored against human labels.
 
@@ -42,6 +47,40 @@ Best distillation score shown for each. Test set: 5,948 unseen sentences, scored
 Full tables: [experiments and results](docs/experiments.md) ·
 [error analysis](docs/comparison-dev.md)
 
+### Experiment 2: images
+
+**With mixed images, all three distillation methods beat fine-tuning**
+
+A small, strong teacher (ConvNeXt-Tiny, **98.42%** on test) and a student **48
+times smaller** (MobileNetV3-Small 0.5, pretrained). Test set: 10,000 images.
+
+![Animated chart: with mixed images the distilled students led fine-tuning by 0.84, 0.65 and 0.70 points, all with intervals above zero; without mixing the leads were 0.16 to 0.33 points with intervals that include zero](results/charts/cifar_test_leads.svg)
+
+| Student | First run | Mixed images |
+|---|---|---|
+| **Fine-tuning** | 92.42% | 92.61% |
+| Distillation: teacher's chosen class | 92.62% | **93.45%** |
+| Distillation: teacher's probabilities | 92.58% | 93.26% |
+| Distillation: both combined | 92.75% | 93.31% |
+
+- **Without mixing, no clear winner.** The teacher agreed with the labels on 99.9%
+  of the training pictures, so it had little to add.
+- **With mixed pictures** (blended or patched) the teacher's answers described what
+  is visible, and distillation led.
+- **Simplest worked well:** copying the teacher's chosen class scored highest.
+- **Read with care:** one training per model; the intervals only cover which
+  images were tested; the patch placement may favor distillation; the mixed run
+  also trained longer.
+
+Details and how to run it: [experiment 2](cifar10-distillation/README.md)
+
+### What the two experiments suggest
+
+Distillation did better when the teacher was clearly stronger than the student
+and the training pictures gave it something to add beyond the labels. The two
+experiments differ in task, models and data, so this is a likely reading, not a
+proven cause.
+
 ## Contents
 
 - [Results](#results)
@@ -59,12 +98,16 @@ Full tables: [experiments and results](docs/experiments.md) ·
 
 ## What it does
 
+The model from experiment 1:
+
 ```text
 Input:  wake me up at seven am
 Output: {"intent":"alarm_set","slots":[{"name":"time","value":"seven am"}]}
 ```
 
 ## How it works
+
+Experiment 1. For experiment 2 see [its page](cifar10-distillation/README.md).
 
 ![Animated training flow: the same 3,945 sentences train one student with human labels (fine-tuning) and three students from the Qwen3.5-9B teacher (text, logit and combined distillation)](docs/assets/training-flow.svg)
 
@@ -201,6 +244,7 @@ comparison and speed tests. More detail: [running on Kaggle](docs/kaggle.md).
 ## Project structure
 
 ```text
+cifar10-distillation/  experiment 2: code, notebooks and results
 configs/     model and training settings, teacher rules
 data/        datasets and teacher answers (not committed)
 docs/        detailed documentation
@@ -239,8 +283,9 @@ Model uploads to Hugging Face are done by hand.
 
 ## Limitations
 
-- Each method was trained **once**, on one task, with one teacher and one
-  student. This does not show that fine-tuning is better in general.
+- Each method was trained **once**, with one teacher and one student per task.
+  This does not show that either method is better in general.
+- The next points describe the language model of experiment 1.
 - More than 2 in 10 intents and about 4 in 10 full answers of the best model are
   wrong. It is for learning and research.
 - Arabic is clearly weaker than English.
@@ -262,6 +307,7 @@ Model uploads to Hugging Face are done by hand.
 
 | Document | Contents |
 |---|---|
+| [Experiment 2: images](cifar10-distillation/README.md) | Setup, quality gates, results and notebooks |
 | [Data and preprocessing](docs/data.md) | The task, dataset, cleaning, formatting and teacher labels |
 | [Experiments and results](docs/experiments.md) | Runs, metrics and every measured result |
 | [Error analysis](docs/comparison-dev.md) | Why distillation trailed |
@@ -283,5 +329,8 @@ Model uploads to Hugging Face are done by hand.
 - The reports in `results/` contain dataset samples under the same license, and
   the cleaned data is a modified version of MASSIVE.
 - **Qwen3.5** models by the Qwen team, Apache 2.0.
+- **CIFAR-10** by Krizhevsky, Nair and Hinton ([page](https://www.cs.toronto.edu/~kriz/cifar.html)); it states no license
+  and its images are not stored here.
+- **ConvNeXt-Tiny** and **MobileNetV3** weights from `timm`, Apache 2.0.
 
 **Author:** Bola Maged
