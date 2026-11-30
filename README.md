@@ -11,9 +11,9 @@ publishes the better model to Hugging Face.
 > fine-tuning and distillation (M8) has no final results yet. Code, settings and
 > results may change, and the project is not ready for production use.
 
-> **Status (2026-11-30):** the teacher-labeled dataset is built, and a first
-> training run of fine-tuning and three distillation methods with `Qwen3.5-0.8B`
-> is in progress. Earlier results below for `Qwen3-0.6B` are kept for reference.
+> **Status (2026-11-30):** a first comparison on dev (one seed) puts fine-tuning
+> ahead of three distillation methods with `Qwen3.5-0.8B`. More seeds and the test
+> evaluation are still to do. Earlier results below for `Qwen3-0.6B` are kept for reference.
 > Items marked *proposed* are not final.
 
 ## Contents
@@ -541,7 +541,7 @@ Qwen3-8B saved top-50 probabilities for 98 usable answers (1.95 MB). Gemma 4 31B
 and Qwen3.8 27B failed to start on two T4s with these settings
 (`results/teacher_vllm_test.json`).
 
-### Distillation comparison (prepared, not run)
+### Distillation comparison (first run, 2026-11-30)
 
 `notebooks/07_compare.ipynb` trains `Qwen3.5-0.8B` four ways on the same 3,945
 sentences and scores each on dev against human labels.
@@ -564,6 +564,31 @@ sentences and scores each on dev against human labels.
   and starts the full training only if it passes. Training logs loss, the KL and
   cross-entropy terms, learning rate, gradient norm, speed, time left and GPU
   memory, and saves them to `metrics.jsonl`.
+
+#### Results on dev, one seed
+
+4,066 dev rows against human labels (`results/comparison_dev_seed1.json`).
+
+| Method | Intent correct | Full answer correct | Slot F1 | Intent macro-F1 | Usable | Arabic / English intent |
+|---|---|---|---|---|---|---|
+| **B: fine-tuning** | **77.6%** | **56.0%** | **0.703** | **0.768** | 98.1% | 71.0% / 84.2% |
+| C-combined | 71.4% | 35.6% | 0.496 | 0.727 | 97.6% | 65.4% / 77.4% |
+| C-logit | 71.2% | 35.8% | 0.497 | 0.733 | 96.8% | 64.5% / 77.9% |
+| C-text | 71.1% | 35.5% | 0.496 | 0.714 | 97.8% | 64.8% / 77.4% |
+
+- Fine-tuning is ahead of every distillation method by about 6 points on intents
+  and 20 points on full answers. A bootstrap over dev rows gives 95% intervals of
+  about 5 to 8 and 19 to 22 points.
+- The three distillation methods differ by less than 0.4 points on intents and
+  full answers; this run cannot separate them.
+- Without the flagged Arabic rows: B 79.7% intents and 57.9% full answers; the
+  distillation methods about 73.5% and 37%.
+- Each run took about 104 minutes on one T4 with a peak of 7.6 GB. The four runs
+  took 4 hours 2 minutes of Kaggle time on two T4s.
+- Logit distillation also needs the saved probabilities (about 71 MB against
+  10 MB of text answers).
+- One seed and dev data only. These are not the final test results, and they
+  apply to this teacher, student and task.
 
 ### Teacher dataset (built 2026-11-29)
 
