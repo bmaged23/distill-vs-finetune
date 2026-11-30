@@ -1,0 +1,140 @@
+"""Draw the final test results as SVG charts for the README. Needs only Python.
+
+python3 scripts/make_charts.py [results/comparison_test_seed1.json] [results/charts]
+"""
+
+import json
+import sys
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+ROOT = Path(__file__).resolve().parents[1]
+METHODS = [("B", "Fine-tuning"), ("C-text", "Text distillation"), ("C-logit", "Logit distillation"),
+           ("C-combined", "Combined distillation")]  # fmt: skip
+PANELS = [("intent_accuracy", "Intent correct"), ("exact_match", "Full answer correct (intent and all details)")]
+WIDTH, LEFT, RIGHT = 720, 180, 64
+PLOT = WIDTH - LEFT - RIGHT
+STYLE = """
+  .surface { fill: #ffffff; }
+  .title { fill: #191919; font-size: 17px; font-weight: 600; }
+  .panel { fill: #191919; font-size: 13px; font-weight: 600; }
+  .label, .value { fill: #191919; font-size: 12px; }
+  .note, .tick { fill: #666666; font-size: 11px; }
+  .grid { stroke: #e7e7e7; stroke-width: 1; }
+  .axis { stroke: #c2c2c2; stroke-width: 1; }
+  .first { fill: #257de0; }
+  .second { fill: #f47230; }
+  .muted { fill: #a8a8a8; }
+  text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  @media (prefers-color-scheme: dark) {
+    .surface { fill: #191919; }
+    .title, .panel, .label, .value { fill: #efefef; }
+    .note, .tick { fill: #9c9c9c; }
+    .grid { stroke: #303030; }
+    .axis { stroke: #474747; }
+    .first { fill: #338ced; }
+    .second { fill: #e76624; }
+    .muted { fill: #6b6b6b; }
+  }
+"""
+
+
+def text(x, y, content, css, anchor="start"):
+    return f'<text x="{x:g}" y="{y:g}" class="{css}" text-anchor="{anchor}">{escape(content)}</text>'
+
+
+def bar(y, height, value, css, tooltip):
+    """A bar from the baseline with a rounded data end."""
+    end, radius = LEFT + PLOT * value, 4
+    path = (f"M{LEFT},{y:g} H{end - radius:.1f} Q{end:.1f},{y:g} {end:.1f},{y + radius:g} "
+            f"V{y + height - radius:g} Q{end:.1f},{y + height:g} {end - radius:.1f},{y + height:g} H{LEFT} Z")  # fmt: skip  # noqa: E501
+    return (f'<path d="{path}" class="{css}"><title>{escape(tooltip)}</title></path>'
+            + text(end + 6, y + height / 2 + 4, f"{value:.1%}", "value"))  # fmt: skip
+
+
+def grid(top, bottom):
+    parts = []
+    for step in range(0, 101, 25):
+        x = LEFT + PLOT * step / 100
+        parts.append(
+            f'<line x1="{x:g}" y1="{top}" x2="{x:g}" y2="{bottom}" class="{"axis" if step == 0 else "grid"}"/>'
+        )
+        parts.append(text(x, bottom + 14, f"{step}%", "tick", "middle"))
+    return "".join(parts)
+
+
+def chart(title, description, height, body):
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" viewBox="0 0 {WIDTH} {height}" '
+        f'role="img" aria-labelledby="t d"><title id="t">{escape(title)}</title><desc id="d">{escape(description)}'
+        f'</desc><style>{STYLE}</style><rect width="{WIDTH}" height="{height}" rx="8" class="surface"/>'
+        + text(16, 28, title, "title")
+        + body
+        + "</svg>\n"
+    )
+
+
+def describe(runs, keys):
+    return " ".join(
+        f"{name}: " + ", ".join(f"{label.split(' (')[0].lower()} {runs[run]['all_rows'][lang][key]:.1%}{extra}"
+                                for key, label, lang, extra in keys) + "."
+        for run, name in METHODS
+    )  # fmt: skip
+
+
+def scores_chart(result):
+    runs, parts, y = result["runs"], [], 52
+    for key, label in PANELS:
+        parts.append(text(16, y + 4, label, "panel"))
+        top = y + 14
+        parts.append(grid(top, top + 4 * 28 + 4))
+        for index, (run, name) in enumerate(METHODS):
+            row = top + 6 + index * 28
+            value = runs[run]["all_rows"]["overall"][key]
+            parts.append(text(LEFT - 10, row + 13, name, "label", "end"))
+            parts.append(bar(row, 18, value, "first" if run == "B" else "muted", f"{name}: {value:.1%}"))
+        y = top + 4 * 28 + 48
+    note = f"MASSIVE test split, {result['rows']:,} English and Arabic sentences, one training run per method."
+    parts.append(text(16, y - 2, note, "note"))
+    keys = [(key, label, "overall", "") for key, label in PANELS]
+    return chart("Fine-tuning beats distillation on the test set", describe(runs, keys), y + 12, "".join(parts))
+
+
+def languages_chart(result):
+    runs, parts, y = result["runs"], [], 76
+    for x, css, name in ((16, "first", "English"), (100, "second", "Arabic")):
+        parts.append(
+            f'<rect x="{x}" y="42" width="12" height="12" rx="3" class="{css}"/>' + text(x + 18, 52, name, "label")
+        )
+    for key, label in PANELS:
+        parts.append(text(16, y + 4, label, "panel"))
+        top = y + 14
+        parts.append(grid(top, top + 4 * 44 + 4))
+        for index, (run, name) in enumerate(METHODS):
+            row = top + 6 + index * 44
+            parts.append(text(LEFT - 10, row + 21, name, "label", "end"))
+            for offset, css, lang, language in ((0, "first", "en-US", "English"), (18, "second", "ar-SA", "Arabic")):
+                value = runs[run]["all_rows"][lang][key]
+                parts.append(bar(row + offset, 16, value, css, f"{name}, {language}: {value:.1%}"))
+        y = top + 4 * 44 + 48
+    parts.append(text(16, y - 2, "Arabic is harder than English for every method.", "note"))
+    keys = [(key, label, lang, f" in {language}") for key, label in PANELS
+            for lang, language in (("en-US", "English"), ("ar-SA", "Arabic"))]  # fmt: skip
+    return chart("Test results by language", describe(runs, keys), y + 12, "".join(parts))
+
+
+def draw(result_path, out_dir):
+    result = json.loads(Path(result_path).read_text(encoding="utf-8"))
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    charts = {"test_scores.svg": scores_chart(result), "test_languages.svg": languages_chart(result)}
+    for name, svg in charts.items():
+        (out / name).write_text(svg, encoding="utf-8")
+    return sorted(charts)
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    source = args[0] if args else ROOT / "results" / "comparison_test_seed1.json"
+    target = args[1] if len(args) > 1 else ROOT / "results" / "charts"
+    print("wrote", ", ".join(draw(source, target)))
