@@ -10,17 +10,46 @@ publishes the better model to Hugging Face.
 **Model:** [`bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR`](https://huggingface.co/bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR)
 (fine-tuned LoRA adapter, public beta)
 
-> 🚧 **Beta: we are still working on this project.** The test results come from
-> one training run per method. Code, settings and results may change, and the
-> project is not ready for production use.
+> 🚧 **Beta.** Each method was trained once, so treat the numbers as a first
+> result. The project is for learning and research, not production use.
 
-> **Status (2026-11-30):** on the test set (one seed) fine-tuning beats three
-> distillation methods with `Qwen3.5-0.8B`. The fine-tuned model is
-> published; more seeds are still to do. Earlier results below for `Qwen3-0.6B` are kept for reference.
-> Items marked *proposed* are not final.
+## Results
+
+**Fine-tuning won.** On the 5,948-sentence test set it beat all three
+distillation methods by about 8 points on intents and 21 points on full answers.
+
+![Test results: fine-tuning 77.4% intent and 56.8% full answers; the three distillation methods about 69.5% and 36%](results/charts/test_scores.svg)
+
+| Method | What the student learned from | Intent correct | Full answer correct | Slot F1 |
+|---|---|---|---|---|
+| **Fine-tuning** | Human labels | **77.4%** | **56.8%** | **0.692** |
+| Text distillation | The teacher's answers | 69.5% | 35.2% | 0.474 |
+| Logit distillation | The teacher's token probabilities | 69.6% | 36.0% | 0.476 |
+| Combined distillation | Probabilities and answers | 69.3% | 35.9% | 0.473 |
+
+All four trained `Qwen3.5-0.8B` on the same 3,945 English and Arabic sentences.
+The teacher was `Qwen3.5-9B`.
+
+- **Probabilities did not help here.** The three distillation methods are
+  effectively tied.
+- **The students share the teacher's mistakes.** On dev, 46% to 48% of their wrong
+  intents are a confusion the teacher also made at least 3 times in training,
+  against 21% for fine-tuning. The teacher matched the human labels on only 43%
+  of full training answers. This is an association, not proof of the cause.
+- **Arabic is harder** than English for every method.
+- **Same training time and memory:** about 104 minutes and 7.6 GB on one T4 for
+  each method. Logit distillation also stores the teacher's probabilities.
+- **Limits:** one training run per method, one task, one teacher and one student.
+  This does not show that fine-tuning is better in general.
+
+![Test results by language: English is higher than Arabic for every method](results/charts/test_languages.svg)
+
+Details: [final test results](#final-test-results-one-seed) and
+[error analysis](docs/comparison-dev.md).
 
 ## Contents
 
+- [Results](#results)
 - [The task](#the-task)
 - [How it works](#how-it-works)
 - [Components](#components)
@@ -29,7 +58,7 @@ publishes the better model to Hugging Face.
 - [Preprocessing](#preprocessing)
 - [Experiments](#experiments)
 - [Evaluation](#evaluation)
-- [Training on Kaggle](#training-on-kaggle)
+- [Where things run](#where-things-run)
 - [Publishing to Hugging Face](#publishing-to-hugging-face)
 - [CI/CD with GitHub Actions](#cicd-with-github-actions)
 - [Docker](#docker)
@@ -59,13 +88,12 @@ The data is text only. There is no audio or speech recognition.
 | **Fine-tuning** | The student learns from human labels |
 | **Distillation** | The student learns from the teacher's labels |
 
-Two kinds of distillation are planned:
+Two kinds of distillation are compared, plus their combination:
 
 - **Text (response-based):** the student learns the teacher's written answers.
 - **Logit-based:** the student learns the teacher's probabilities for the answer
   tokens, compared with KL divergence, alone or combined with the text loss.
   This needs identical token IDs, which `Qwen3.5-9B` and `Qwen3.5-0.8B` have.
-  *Not built yet.*
 
 ## How it works
 
@@ -103,11 +131,15 @@ flowchart LR
 | Training settings | `configs/training.json` | Settings shared by all trained runs | Done |
 | Evaluation | `scripts/evaluate.py` | Scores every student run the same way | Done |
 | Kaggle bundle | `scripts/make_kaggle_bundle.py` | Packs code and data for upload | Done |
-| Model publishing | `scripts/publish_model.py` | Uploads the chosen model and its model card | Planned |
-| Notebooks | `notebooks/` | Run training and evaluation on Kaggle | Baseline and run B done |
-| Tests | `tests/` | Checks the code on small made-up examples | Data and teacher code |
+| Teacher dataset | `scripts/label_vllm.py`, `scripts/build_distill_dataset.py` | Labels on Kaggle with vLLM | Done |
+| Final test | `scripts/merge_adapter.py`, `scripts/evaluate_vllm.py` | Scores merged models with vLLM | Done |
+| Error analysis | `scripts/analyze_comparison.py` | Compares the methods' mistakes | Done |
+| Charts | `scripts/make_charts.py` | Draws the result charts | Done |
+| Model publishing | `scripts/publish_model.py` | Automated model upload (done by hand for now) | Planned |
+| Notebooks | `notebooks/` | Run training and evaluation on Kaggle | Done for A to C |
+| Tests | `tests/` | Checks the code on small made-up examples | Done |
 | Automation | `.github/workflows/` | CI and releases | CI done; releases planned |
-| Results | `results/` | Reports, metrics and charts | Data, teacher check, baseline, run B |
+| Results | `results/` | Reports, metrics and charts | Done for A to C |
 | Research notes | `docs/task-research.md` | Why tasks were compared | Done |
 
 ## Models
@@ -301,23 +333,14 @@ memory. The three seeds, with scoring, took 2 hours 30 minutes on two T4s.
 
 ### Test results
 
-Not measured yet.
-
-| Run | English exact match | Arabic exact match | Intent macro-F1 | Slot F1 |
-|---|---|---|---|---|
-| A. Baseline | - | - | - | - |
-| B. Fine-tuned | - | - | - | - |
-| C. Distilled | - | - | - | - |
-| D. Distilled, more data | - | - | - | - |
-| E. Fine-tuned, all data | - | - | - | - |
-| Teacher (subset) | - | - | - | - |
+Runs B and C are measured: see [Results](#results). Runs D and E are future work.
 
 ## Where things run
 
 | Work | Where |
 |---|---|
 | Data cleaning and formatting | Local machine |
-| Teacher labeling | Local machine, calling Groq |
+| Teacher labeling | Kaggle with vLLM (first checks used Groq) |
 | Training and evaluation | **Kaggle** |
 
 ### Kaggle
@@ -374,32 +397,8 @@ directly and no merged model was uploaded. On the same day
 after removing Kaggle's `torchao` package: it passed, and 20 of 20 dev commands
 matched the answers saved during evaluation.
 
-The better model of **B (fine-tuned)** and **C (distilled)** is published.
-The rules below are *proposed*.
-
-**Choosing it**
-
-1. Compare mean dev exact match, averaged over English and Arabic.
-2. Take the best dev seed of the winning method.
-3. Report its test score. Test results never change the choice.
-
-If the two are within the spread between seeds, report a tie and publish the
-one that needs fewer human labels. D and E are reported but are not part of
-this choice unless we decide to widen it before testing.
-
-**What gets uploaded**
-
-- The LoRA adapter and a merged model ready to load.
-- A model card with intended use, languages, training data, the label source,
-  results per language, limits, license and credits.
-
-**Safety steps**
-
-- Upload to a **private** repository first: `<your-hf-username>/<model-name>`
-  (names not chosen).
-- Load the uploaded model and repeat a small evaluation.
-- Make it public only after approval.
-- Use a Hugging Face token limited to that repository. Never commit it.
+The winner was clear on both dev and test, so run B was published. Still to do:
+a merged model that loads without `peft`, and an automated, approved upload.
 
 ## CI/CD with GitHub Actions
 
@@ -458,16 +457,23 @@ Hugging Face Spaces is another option.
 | M2 | Preprocessing | Prompts, targets and subsets are built and tested | Done |
 | M3 | Repository and CI | GitHub repository exists and CI passes | Done |
 | M4 | Teacher check | 100 sentences scored and prompt fixed | Done |
-| M5 | Baseline | Untrained student scored on dev | Repeat for the new student |
-| M6 | **Fine-tuning** | B and E trained with human labels, 3 seeds each | In progress |
-| M7 | Teacher labeling | Labels for C and D saved and checked | C done; D parked |
-| M8 | **Distillation** | C and D trained with teacher labels, 3 seeds each | In progress |
-| M9 | **Comparison** | Fine-tuning vs distillation: results table, charts and error analysis | Planned |
-| M10 | Model release | The better of B and C verified and published on Hugging Face | Done |
+| M5 | Baseline | Untrained student scored on dev | Done for `Qwen3-0.6B`; to repeat for `Qwen3.5-0.8B` |
+| M6 | **Fine-tuning** | B trained with human labels | Done, 1 seed |
+| M7 | Teacher labeling | Labels for C saved and checked | Done |
+| M8 | **Distillation** | C trained with teacher labels | Done, 1 seed, three methods |
+| M9 | **Comparison** | Results table, charts and error analysis | Done |
+| M10 | Model release | The winner verified and published on Hugging Face | Done |
 | M11 | Automated releases | A version tag produces a release after approval | Planned |
-| M12 | Presentation | Final README, Docker decision, optional demo and LinkedIn post | Planned |
+| M12 | Presentation | Final README, Docker decision, optional demo and LinkedIn post | In progress |
 
 There is no deadline.
+
+### Future work
+
+- Two more seeds for B and C, to report the spread between runs.
+- Run D (more teacher-labeled data) and run E (all human-labeled data).
+- Better teacher labels or distillation settings, tuned on dev only.
+- A baseline for the untrained `Qwen3.5-0.8B`.
 
 ## Risks and limits
 
@@ -475,7 +481,7 @@ There is no deadline.
 |---|---|
 | The teacher labels badly, especially in Arabic | Test 100 sentences before labeling more |
 | The student copies teacher mistakes | Report teacher label accuracy beside results |
-| The 0.6B student is too weak | Check early training on dev, then reconsider the model |
+| The student is too weak | Check early training on dev; the student was changed to `Qwen3.5-0.8B` |
 | Fp16 training is unstable | Check the loss early and fall back to full precision |
 | API limits or model availability change | Save progress; the teacher is configurable |
 | Rare intents have very few examples | Report macro-F1 and note untested intents |
@@ -487,8 +493,12 @@ will not show that one method is better in general.
 
 ## Getting started
 
-Only the data steps work today. They need Python 3 and
-[uv](https://docs.astral.sh/uv/). Run these from the project folder.
+To use the trained model, follow the example on its
+[Hugging Face page](https://huggingface.co/bola23/Qwen3.5-0.8B-LoRA-Voice-Commands-EN-AR).
+
+The data steps, tests and charts run locally with Python 3 and
+[uv](https://docs.astral.sh/uv/); training and scoring run on Kaggle. Run these
+from the project folder.
 
 ```bash
 mkdir -p data/download data/massive results
@@ -507,6 +517,9 @@ python3 -I scripts/format_examples.py data/processed data/formatted results/form
 uv run --no-project --python 3.12 --with pytest==9.2.0 --with pyyaml==6.0.4 python -m pytest -q
 uv run --no-project --python 3.12 --with transformers --with jinja2 \
   python scripts/check_tokens.py data/formatted results/token_report.json
+
+# Redraw the result charts
+python3 scripts/make_charts.py
 ```
 
 **Keys:** for local runs, copy `.env.example` to `.env` and add them there.
