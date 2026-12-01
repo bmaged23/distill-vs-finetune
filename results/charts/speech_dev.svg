@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="196" viewBox="0 0 720 196" role="img" aria-labelledby="t d"><title id="t">Speech to text: word errors (lower is better)</title><desc id="d">Fine-tuning only: 15.32% word error rate. 70/30 hybrid: 16.54% word error rate. Teacher (medium.en): 17.26% word error rate.</desc><style>
+  .surface { fill: #0f1419; }
+  .title { fill: #f0f3f6; font-size: 17px; font-weight: 600; }
+  .panel { fill: #f0f3f6; font-size: 13px; font-weight: 600; }
+  .label, .value { fill: #f0f3f6; font-size: 12px; }
+  .note, .tick { fill: #9aa7b4; font-size: 11px; }
+  .grid { stroke: #222c38; stroke-width: 1; }
+  .axis { stroke: #3a4757; stroke-width: 1; }
+  .first { fill: #338ced; }
+  .second { fill: #e76624; }
+  .muted { fill: #566273; }
+  .bar { transform-origin: 180px 0; animation: grow 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .shown { animation: appear 0.4s ease-out both; }
+  .sweep { animation: sweep 3.6s ease-in-out infinite backwards; }
+  .lead { animation: grow 1.1s ease-out both, glow 2.8s ease-in-out 1.6s infinite; }
+  @keyframes glow { 50% { opacity: 0.65; } }
+  .whisker { stroke: #f0f3f6; stroke-width: 1.5; fill: none; }
+  @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes sweep { 0% { transform: translateX(0); } 60%, 100% { transform: translateX(620px); } }
+  @media (prefers-reduced-motion: reduce) { .bar, .shown, .lead { animation: none; } .sweep { display: none; } }
+  text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+</style><defs><linearGradient id="shine"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="720" height="196" rx="14" class="surface"/><text x="16" y="28" class="title" text-anchor="start">Speech to text: word errors (lower is better)</text><line x1="180" y1="52" x2="180" y2="146" class="axis"/><text x="180" y="160" class="tick" text-anchor="middle">0%</text><line x1="299" y1="52" x2="299" y2="146" class="grid"/><text x="299" y="160" class="tick" text-anchor="middle">5%</text><line x1="418" y1="52" x2="418" y2="146" class="grid"/><text x="418" y="160" class="tick" text-anchor="middle">10%</text><line x1="537" y1="52" x2="537" y2="146" class="grid"/><text x="537" y="160" class="tick" text-anchor="middle">15%</text><line x1="656" y1="52" x2="656" y2="146" class="grid"/><text x="656" y="160" class="tick" text-anchor="middle">20%</text><text x="170" y="71" class="label" text-anchor="end">Fine-tuning only</text><g class="bar" style="animation-delay:0.00s"><path d="M180,58 H540.6 Q544.6,58 544.6,62 V72 Q544.6,76 540.6,76 H180 Z" class="first"><title>Fine-tuning only: 15.32% word errors</title></path><clipPath id="c58"><path d="M180,58 H540.6 Q544.6,58 544.6,62 V72 Q544.6,76 540.6,76 H180 Z"/></clipPath><g clip-path="url(#c58)" pointer-events="none"><rect x="110" y="58" width="60" height="18" fill="url(#shine)" class="sweep" style="animation-delay:1.20s"/></g></g><g class="shown" style="animation-delay:0.80s"><text x="550.561" y="71" class="value" text-anchor="start">15.3%</text></g><text x="170" y="101" class="label" text-anchor="end">70/30 hybrid</text><g class="bar" style="animation-delay:0.15s"><path d="M180,88 H569.6 Q573.6,88 573.6,92 V102 Q573.6,106 569.6,106 H180 Z" class="second"><title>70/30 hybrid: 16.54% word errors</title></path><clipPath id="c88"><path d="M180,88 H569.6 Q573.6,88 573.6,92 V102 Q573.6,106 569.6,106 H180 Z"/></clipPath><g clip-path="url(#c88)" pointer-events="none"><rect x="110" y="88" width="60" height="18" fill="url(#shine)" class="sweep" style="animation-delay:1.35s"/></g></g><g class="shown" style="animation-delay:0.95s"><text x="579.551" y="101" class="value" text-anchor="start">16.5%</text></g><text x="170" y="131" class="label" text-anchor="end">Teacher (medium.en)</text><g class="bar" style="animation-delay:0.30s"><path d="M180,118 H586.7 Q590.7,118 590.7,122 V132 Q590.7,136 586.7,136 H180 Z" class="muted"><title>Teacher (medium.en): 17.26% word errors</title></path><clipPath id="c118"><path d="M180,118 H586.7 Q590.7,118 590.7,122 V132 Q590.7,136 586.7,136 H180 Z"/></clipPath><g clip-path="url(#c118)" pointer-events="none"><rect x="110" y="118" width="60" height="18" fill="url(#shine)" class="sweep" style="animation-delay:1.50s"/></g></g><g class="shown" style="animation-delay:1.10s"><text x="596.677" y="131" class="value" text-anchor="start">17.3%</text></g><text x="16" y="182" class="note" text-anchor="start">AMI meeting speech, 2,000 dev utterances, one training each. Shorter is better.</text></svg>

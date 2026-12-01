@@ -1,0 +1,87 @@
+{
+ "date": "2026-12-01",
+ "run": "H-70",
+ "sft_weight": 0.7,
+ "trainings": 1,
+ "config": {
+  "teacher_model": "convnext_tiny.fb_in22k_ft_in1k",
+  "student_model": "mobilenetv3_small_050.lamb_in1k",
+  "classes": 10,
+  "image_size": 224,
+  "dev_images": 5000,
+  "split_seed": 42,
+  "views": 10,
+  "teacher": {
+   "epochs": 6,
+   "batch_size": 128,
+   "learning_rate": 5e-05,
+   "weight_decay": 0.05
+  },
+  "student": {
+   "epochs": 40,
+   "batch_size": 256,
+   "learning_rate": 0.001,
+   "weight_decay": 0.05
+  },
+  "warmup_share": 0.05,
+  "distill_temperature": 4.0,
+  "distill_alpha": 0.5,
+  "gates": {
+   "teacher_dev_accuracy": 0.97,
+   "teacher_lead_over_fine_tuning": 0.02
+  },
+  "data_url": "https://huggingface.co/datasets/MIT-OL-AI-D/cifar-10-python/resolve/main/cifar-10-python.tar.gz",
+  "mix": true,
+  "sft_weight": 0.7
+ },
+ "dev_accuracy": 0.9457999467849731,
+ "best_epoch": 36,
+ "test": {
+  "images": 10000,
+  "accuracy": 0.9350999593734741,
+  "per_class_accuracy": [
+   0.9570000171661377,
+   0.9760000705718994,
+   0.937000036239624,
+   0.8370000123977661,
+   0.9220000505447388,
+   0.9000000357627869,
+   0.9730000495910645,
+   0.9480000734329224,
+   0.9600000381469727,
+   0.9410000443458557
+  ]
+ },
+ "training_minutes": 10.8,
+ "peak_gpu_gb": 1.788,
+ "test_difference_from": {
+  "B": {
+   "points": 0.9,
+   "interval_95": [
+    0.56,
+    1.24
+   ]
+  },
+  "C-hard": {
+   "points": 0.06,
+   "interval_95": [
+    -0.27,
+    0.39
+   ]
+  },
+  "C-soft": {
+   "points": 0.25,
+   "interval_95": [
+    -0.05,
+    0.56
+   ]
+  },
+  "C-combined": {
+   "points": 0.2,
+   "interval_95": [
+    -0.1,
+    0.49
+   ]
+  }
+ }
+}

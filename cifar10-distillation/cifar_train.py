@@ -17,7 +17,9 @@ import cifar_common  # noqa: E402
 import cifar_plan  # noqa: E402
 
 
-def loss_terms(kind, logits, labels, teacher_logits, temperature, alpha, partner_labels=None, share=None):
+def loss_terms(
+    kind, logits, labels, teacher_logits, temperature, alpha, partner_labels=None, share=None, sft_weight=None
+):
     """The training loss of one batch. Only kind "labels" looks at the human labels."""
     import torch.nn.functional as functional
 
@@ -39,6 +41,9 @@ def loss_terms(kind, logits, labels, teacher_logits, temperature, alpha, partner
         return hard, {"hard": hard.item()}
     if kind == "soft":
         return soft, {"soft": soft.item()}
+    if kind == "hybrid":  # total = w * SFT (human labels) + (1 - w) * KD (teacher probabilities, times T^2)
+        sft = loss_terms("labels", logits, labels, None, temperature, alpha, partner_labels, share)[0]
+        return sft_weight * sft + (1 - sft_weight) * soft, {"sft": sft.item(), "soft": soft.item()}
     if kind != "combined":
         raise ValueError(f"unknown kind of target: {kind}")
     return alpha * soft + (1 - alpha) * hard, {"soft": soft.item(), "hard": hard.item()}
@@ -90,6 +95,7 @@ def train(
                 loss, parts = loss_terms(
                     kind, logits.float(), labels[index], targets,
                     config["distill_temperature"], config["distill_alpha"], labels[partner], share,
+                    config.get("sft_weight"),
                 )  # fmt: skip
                 if not torch.isfinite(loss):
                     raise SystemExit(f"the loss is not a number at step {step}")
@@ -140,7 +146,7 @@ def train(
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("role", choices=["teacher", "student"])
-    parser.add_argument("--run", choices=list(cifar_plan.RUNS), help="student run")
+    parser.add_argument("--run", help="student run: B, C-hard, C-soft, C-combined, or H-70 and so on")
 
     parser.add_argument("--data", required=True)
     parser.add_argument("--out", required=True)
@@ -157,7 +163,7 @@ def main(argv=None):
     teacher = args.role == "teacher"
     if not teacher and not args.run:
         parser.error("a student needs --run")
-    kind = "labels" if teacher else cifar_plan.RUNS[args.run]
+    kind = "labels" if teacher else cifar_plan.run_kind(args.run)
     torch.manual_seed(cifar_plan.SEED)
     images, labels = cifar_common.load_data(args.data, "train", config, "cuda")
     dev = cifar_common.load_data(args.data, "dev", config, "cuda")
@@ -169,6 +175,8 @@ def main(argv=None):
     if args.limit:
         images, labels = images[: args.limit], labels[: args.limit]
         dev = (dev[0][: args.limit], dev[1][: args.limit])
+        if outputs is not None:
+            outputs = outputs[:, : args.limit]  # a short check only: its mixed pictures differ from the saved ones
     if outputs is not None and outputs.shape[1] != len(images):
         raise SystemExit(f"teacher outputs cover {outputs.shape[1]} images, the training data has {len(images)}")
     name = config["teacher_model" if teacher else "student_model"]

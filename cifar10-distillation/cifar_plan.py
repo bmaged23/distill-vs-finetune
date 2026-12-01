@@ -20,6 +20,19 @@ def load_config(path=None):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def run_kind(name):
+    """What a student run learns from. H-70: 70% loss on the human labels, 30% on the teacher's probabilities."""
+    if name in RUNS:
+        return RUNS[name]
+    if name.startswith("H-") and name[2:].isdigit() and 0 < int(name[2:]) < 100:
+        return "hybrid"
+    raise ValueError(f"unknown run: {name}")
+
+
+def hybrid_name(sft_weight):
+    return f"H-{round(100 * sft_weight):02d}"
+
+
 def split_indices(labels, dev_images, seed):
     """(train, dev) image numbers with the same number of dev images in every class."""
     by_class = {}

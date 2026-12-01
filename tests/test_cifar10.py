@@ -9,6 +9,7 @@ EXPERIMENT = ROOT / "cifar10-distillation"
 sys.path.insert(0, str(EXPERIMENT))
 
 import build_notebook  # noqa: E402
+import cifar_hybrid  # noqa: E402
 import cifar_plan  # noqa: E402
 import cifar_run  # noqa: E402
 
@@ -102,3 +103,19 @@ def test_final_test_notebook_checks_dev_before_it_scores_test():
     source = (EXPERIMENT / "cifar_evaluate.py").read_text(encoding="utf-8")
     assert source.index("does not reproduce its dev accuracy") < source.index('"test", config')
     assert "cifar_train" not in "".join(build_notebook.TEST_FILES)
+
+
+def test_hybrid_run_is_the_mixed_setting_with_70_percent_human_labels(tmp_path):
+    hybrid = cifar_plan.load_config(EXPERIMENT / "config_hybrid.json")
+    mixed = cifar_plan.load_config(EXPERIMENT / "config_mixed.json")
+    assert hybrid.pop("sft_weight") == 0.7 and hybrid == mixed
+    assert cifar_plan.hybrid_name(0.7) == "H-70" and cifar_plan.run_kind("H-70") == "hybrid"
+    assert cifar_plan.run_kind("C-soft") == "soft"
+    command = cifar_hybrid.train_command("H-70", "data", tmp_path, tmp_path / "out")
+    assert "--teacher-outputs" in command and "--max-steps" not in command
+    assert "teacher_outputs.pt" in cifar_hybrid.missing(tmp_path)
+
+
+def test_hybrid_notebook_holds_the_current_code():
+    saved = (EXPERIMENT / build_notebook.HYBRID_NOTEBOOK).read_text(encoding="utf-8")
+    assert saved == build_notebook.build_hybrid(), "run cifar10-distillation/build_notebook.py"
