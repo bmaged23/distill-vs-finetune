@@ -32,6 +32,7 @@
 - A 70/30 hybrid of fine-tuning and distillation, tested on images and speech.
 - Experiment 3: speech to text on AMI, with fine-tuning and hybrid results on dev.
 - Each experiment has its own README section and detail page, with new charts.
+- Charts on every experiment page; the image chart marks the run that was not done.
 - Experiment 2 in the main README, with an animated chart of the test results.
 - Experiment 2: final test results for the teacher and all eight students.
 - Experiment 2: a final test notebook that scores every model once.
