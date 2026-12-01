@@ -21,6 +21,8 @@ it is clearly better than fine-tuning.
 
 ## Final test results
 
+![Animated chart: with mixed images the distilled students and the 70/30 hybrid led fine-tuning by 0.65 to 0.90 points, all with intervals above zero; without mixing the leads were 0.16 to 0.33 points with intervals that include zero; the hybrid was not run without mixing](../results/charts/cifar_test_leads.svg)
+
 10,000 images, each model scored once (`results_test.json`). The teacher scored
 **98.42%**. In brackets: the lead over that run's fine-tuning in points, with a
 95% interval from drawing the test images again at random.

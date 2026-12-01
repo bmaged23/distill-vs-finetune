@@ -168,7 +168,9 @@ def leads_chart(result, hybrid=None):
             (20, "first", "mixed", "mixed images"),
         ):
             entry = differences.get(f"{experiment}/{run} minus {experiment}/B")
-            if entry is None:
+            if entry is None:  # say so: an empty space could be read as no lead
+                parts.append(text(x(0) + 8, row + offset + 13, f"{label}: not run", "note"))
+                summary.append(f"{run}, {label}: not run.")
                 continue
             value, (low, high) = entry["points"], entry["interval_95"]
             y, delay = row + offset, index * 0.15 + offset / 100
@@ -183,7 +185,9 @@ def leads_chart(result, hybrid=None):
                 f'<path d="M{x(low):.1f},{y + 9} H{x(high):.1f} M{x(low):.1f},{y + 4} v10 M{x(high):.1f},{y + 4} v10" '
                 f'class="whisker"/>' + text(x(high) + 8, y + 13, f"{value:+.2f}", "value") + "</g>"
             )
-    note = "Points of test accuracy above fine-tuning in the same run. Lines: 95% intervals. One training per model."
+    note = (
+        "Points of test accuracy above fine-tuning in the same setting. Lines: 95% intervals. One training per model."
+    )
     parts.append(text(16, bottom + 36, note, "note"))
     title = "CIFAR-10: lead over fine-tuning on the test set"
     return chart(title, " ".join(summary), bottom + 50, "".join(parts))

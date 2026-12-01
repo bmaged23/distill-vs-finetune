@@ -47,3 +47,4 @@ def test_saved_speech_chart_is_current_and_the_image_chart_shows_the_hybrid(tmp_
     assert "15.3%" in svg and "16.5%" in svg and "17.3%" in svg
     leads = (ROOT / "results" / "charts" / "cifar_test_leads.svg").read_text(encoding="utf-8")
     assert "70/30 hybrid" in leads and "+0.90" in leads
+    assert "first run: not run" in leads and "in the same setting" in leads

@@ -37,6 +37,10 @@ or 0.5 can be run.
 
 ## Results
 
+![Animated chart: on images the 70/30 hybrid led fine-tuning by 0.90 points on the test set](../results/charts/cifar_test_leads.svg)
+
+![Animated bar chart of speech word error rates: fine-tuning 15.3%, 70/30 hybrid 16.5%, teacher 17.3%; lower is better](../results/charts/speech_dev.svg)
+
 | Model | Images: test accuracy | Speech: dev word errors |
 |---|---|---|
 | Fine-tuning only | 92.61% | **15.32%** |

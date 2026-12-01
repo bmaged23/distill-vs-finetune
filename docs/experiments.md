@@ -2,6 +2,18 @@
 
 [← Back to the README](../README.md)
 
+## Test results at a glance
+
+![Animated bar chart: fine-tuning reaches 77.4% correct intents and 56.8% fully correct answers; the three distillation methods about 69.5% and 36%](../results/charts/test_scores.svg)
+
+![Animated bar chart: every method scores higher in English than in Arabic](../results/charts/test_languages.svg)
+
+## How training and evaluation work
+
+![Animated training flow: the same 3,945 sentences train one student with human labels and three students from the teacher](assets/training-flow.svg)
+
+![Animated evaluation flow: dev set, vLLM check, test set, then the winner is published](assets/evaluation-flow.svg)
+
 ## Experiments
 
 B and C use the **same 4,000 sentences** (`core_train`).
