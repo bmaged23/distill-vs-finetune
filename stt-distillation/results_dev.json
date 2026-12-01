@@ -1,0 +1,159 @@
+{
+ "date": "2026-12-01",
+ "split": "dev",
+ "utterances": 2000,
+ "trainings_per_method": 1,
+ "teacher_dev_word_error_rate": 0.1725532615341203,
+ "runs": {
+  "B": {
+   "run": "B",
+   "kind": "labels",
+   "model": "openai/whisper-tiny.en",
+   "utterances": 19984,
+   "steps": 4996,
+   "skipped_steps": 0,
+   "seconds": 3046.2,
+   "peak_gpu_gb": 3.05,
+   "parameters": 37760256,
+   "history": [
+    {
+     "epoch": 1,
+     "step": 1249,
+     "word_error_rate": 0.1610308987442976
+    },
+    {
+     "epoch": 2,
+     "step": 2498,
+     "word_error_rate": 0.16949630814090202
+    },
+    {
+     "epoch": 3,
+     "step": 3747,
+     "word_error_rate": 0.15491699195786107
+    },
+    {
+     "epoch": 4,
+     "step": 4996,
+     "word_error_rate": 0.15317688002633684
+    }
+   ],
+   "best": {
+    "epoch": 4,
+    "word_error_rate": 0.15317688002633684,
+    "utterances": 2000,
+    "words": 21263
+   },
+   "limited": false,
+   "config": {
+    "teacher_model": "openai/whisper-medium.en",
+    "student_model": "openai/whisper-tiny.en",
+    "dataset": "edinburghcstr/ami",
+    "train_files": 14,
+    "dev_files": 5,
+    "train_utterances": 20000,
+    "dev_utterances": 2000,
+    "shortest_seconds": 1.0,
+    "longest_seconds": 30.0,
+    "epochs": 4,
+    "batch_size": 16,
+    "learning_rate": 1e-05,
+    "weight_decay": 0.01,
+    "warmup_share": 0.05,
+    "max_grad_norm": 1.0,
+    "distill_temperature": 2.0,
+    "distill_alpha": 0.5,
+    "top_k": 50,
+    "max_new_tokens": 225,
+    "teacher_lead_needed": 0.02,
+    "teacher_error_limit": 0.35
+   },
+   "versions": {
+    "torch": "2.11.0+cu130"
+   }
+  },
+  "H-70": {
+   "run": "H-70",
+   "kind": "hybrid",
+   "sft_weight": 0.7,
+   "model": "openai/whisper-tiny.en",
+   "utterances": 19984,
+   "steps": 4996,
+   "skipped_steps": 0,
+   "seconds": 3008.8,
+   "peak_gpu_gb": 3.15,
+   "parameters": 37760256,
+   "history": [
+    {
+     "epoch": 1,
+     "step": 1249,
+     "word_error_rate": 0.18896674975309222
+    },
+    {
+     "epoch": 2,
+     "step": 2498,
+     "word_error_rate": 0.16535766354700654
+    },
+    {
+     "epoch": 3,
+     "step": 3747,
+     "word_error_rate": 0.1693081879320886
+    },
+    {
+     "epoch": 4,
+     "step": 4996,
+     "word_error_rate": 0.16780322626158115
+    }
+   ],
+   "best": {
+    "epoch": 2,
+    "word_error_rate": 0.16535766354700654,
+    "utterances": 2000,
+    "words": 21263
+   },
+   "limited": false,
+   "config": {
+    "teacher_model": "openai/whisper-medium.en",
+    "student_model": "openai/whisper-tiny.en",
+    "dataset": "edinburghcstr/ami",
+    "train_files": 14,
+    "dev_files": 5,
+    "train_utterances": 20000,
+    "dev_utterances": 2000,
+    "shortest_seconds": 1.0,
+    "longest_seconds": 30.0,
+    "epochs": 4,
+    "batch_size": 16,
+    "learning_rate": 1e-05,
+    "weight_decay": 0.01,
+    "warmup_share": 0.05,
+    "max_grad_norm": 1.0,
+    "distill_temperature": 2.0,
+    "distill_alpha": 0.5,
+    "top_k": 50,
+    "max_new_tokens": 225,
+    "teacher_lead_needed": 0.02,
+    "teacher_error_limit": 0.35,
+    "sft_weights": [
+     0.7
+    ],
+    "distillation_alone": false,
+    "reference": {
+     "train_utterances": 19984,
+     "teacher_dev": 0.17255,
+     "fine_tuned_dev": 0.15318,
+     "tolerance": 0.003
+    }
+   },
+   "versions": {
+    "torch": "2.11.0+cu130"
+   }
+  }
+ },
+ "H-70_minus_B_points": {
+  "value": 1.22,
+  "interval_95": [
+   0.76,
+   1.7
+  ]
+ }
+}

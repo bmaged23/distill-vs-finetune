@@ -43,9 +43,9 @@ def text(x, y, content, css, anchor="start"):
     return f'<text x="{x:g}" y="{y:g}" class="{css}" text-anchor="{anchor}">{escape(content)}</text>'
 
 
-def bar(y, height, value, css, tooltip, delay=0.0):
-    """A bar from the baseline with a rounded data end."""
-    end, radius = LEFT + PLOT * value, 4
+def bar(y, height, value, css, tooltip, delay=0.0, full=1.0):
+    """A bar from the baseline with a rounded data end. `full` is the value at the right end of the axis."""
+    end, radius = LEFT + PLOT * value / full, 4
     path = (f"M{LEFT},{y:g} H{end - radius:.1f} Q{end:.1f},{y:g} {end:.1f},{y + radius:g} "
             f"V{y + height - radius:g} Q{end:.1f},{y + height:g} {end - radius:.1f},{y + height:g} H{LEFT} Z")  # fmt: skip  # noqa: E501
     clip = f"c{y:g}"
@@ -131,10 +131,15 @@ def languages_chart(result):
     return chart("Test results by language", describe(runs, keys), y + 12, "".join(parts))
 
 
-METHOD_NAMES = {"C-hard": "Chosen class", "C-soft": "Probabilities", "C-combined": "Both combined"}
+METHOD_NAMES = {
+    "C-hard": "Chosen class",
+    "C-soft": "Probabilities",
+    "C-combined": "Both combined",
+    "H-70": "70/30 hybrid",
+}
 
 
-def leads_chart(result):
+def leads_chart(result, hybrid=None):
     """Distillation's lead over fine-tuning in accuracy points, with 95% intervals, for both image runs."""
     low_end, high_end = -0.5, 1.5
 
@@ -145,21 +150,26 @@ def leads_chart(result):
     for position, css, name in ((16, "muted", "First run"), (110, "first", "Mixed images")):
         parts.append(f'<rect x="{position}" y="42" width="12" height="12" rx="3" class="{css}"/>')
         parts.append(text(position + 18, 52, name, "label"))
+    rows = ["C-hard", "C-soft", "C-combined"] + (["H-70"] if hybrid else [])
     top, step = 72, 50
-    bottom = top + 3 * step
+    bottom = top + len(rows) * step
     for tick in (-0.5, 0.0, 0.5, 1.0, 1.5):
         css = "axis" if tick == 0 else "grid"
         parts.append(f'<line x1="{x(tick):g}" y1="{top}" x2="{x(tick):g}" y2="{bottom}" class="{css}"/>')
         parts.append(text(x(tick), bottom + 14, "0" if tick == 0 else f"{tick:+.1f}", "tick", "middle"))
     differences = result["differences_from_fine_tuning"]
-    for index, run in enumerate(("C-hard", "C-soft", "C-combined")):
+    if hybrid:  # the hybrid was trained in the mixed-image setting only
+        differences = {**differences, "mixed/H-70 minus mixed/B": hybrid["test_difference_from"]["B"]}
+    for index, run in enumerate(rows):
         row = top + 6 + index * step
         parts.append(text(LEFT - 10, row + 22, METHOD_NAMES[run], "label", "end"))
         for offset, css, experiment, label in (
             (0, "muted", "first", "first run"),
             (20, "first", "mixed", "mixed images"),
         ):
-            entry = differences[f"{experiment}/{run} minus {experiment}/B"]
+            entry = differences.get(f"{experiment}/{run} minus {experiment}/B")
+            if entry is None:
+                continue
             value, (low, high) = entry["points"], entry["interval_95"]
             y, delay = row + offset, index * 0.15 + offset / 100
             tip = f"{run}, {label}: {value:+.2f} points, 95% interval {low:+.2f} to {high:+.2f}"
@@ -175,15 +185,51 @@ def leads_chart(result):
             )
     note = "Points of test accuracy above fine-tuning in the same run. Lines: 95% intervals. One training per model."
     parts.append(text(16, bottom + 36, note, "note"))
-    title = "CIFAR-10: how far distillation led fine-tuning"
+    title = "CIFAR-10: lead over fine-tuning on the test set"
     return chart(title, " ".join(summary), bottom + 50, "".join(parts))
+
+
+def speech_chart(result):
+    """Word error rates on the speech dev set; shorter bars are better."""
+    full = 0.20
+    rows = [
+        ("Fine-tuning only", result["runs"]["B"]["best"]["word_error_rate"], "first"),
+        ("70/30 hybrid", result["runs"]["H-70"]["best"]["word_error_rate"], "second"),
+        ("Teacher (medium.en)", result["teacher_dev_word_error_rate"], "muted"),
+    ]
+    top, step = 52, 30
+    bottom = top + len(rows) * step + 4
+    parts = []
+    for tick in range(0, 21, 5):
+        x = LEFT + PLOT * tick / 100 / full
+        css = "axis" if tick == 0 else "grid"
+        parts.append(f'<line x1="{x:g}" y1="{top}" x2="{x:g}" y2="{bottom}" class="{css}"/>')
+        parts.append(text(x, bottom + 14, f"{tick}%", "tick", "middle"))
+    for index, (name, value, css) in enumerate(rows):
+        y = top + 6 + index * step
+        parts.append(text(LEFT - 10, y + 13, name, "label", "end"))
+        parts.append(bar(y, 18, value, css, f"{name}: {value:.2%} word errors", index * 0.15, full))
+    note = f"AMI meeting speech, {result['utterances']:,} dev utterances, one training each. Shorter is better."
+    parts.append(text(16, bottom + 36, note, "note"))
+    description = " ".join(f"{name}: {value:.2%} word error rate." for name, value, _ in rows)
+    return chart("Speech to text: word errors (lower is better)", description, bottom + 50, "".join(parts))
+
+
+def draw_speech(result_path, out_dir):
+    result = json.loads(Path(result_path).read_text(encoding="utf-8"))
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "speech_dev.svg").write_text(speech_chart(result), encoding="utf-8")
+    return "speech_dev.svg"
 
 
 def draw_leads(result_path, out_dir):
     result = json.loads(Path(result_path).read_text(encoding="utf-8"))
+    hybrid_path = Path(result_path).with_name("results_hybrid.json")
+    hybrid = json.loads(hybrid_path.read_text(encoding="utf-8")) if hybrid_path.exists() else None
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "cifar_test_leads.svg").write_text(leads_chart(result), encoding="utf-8")
+    (out / "cifar_test_leads.svg").write_text(leads_chart(result, hybrid), encoding="utf-8")
     return "cifar_test_leads.svg"
 
 
@@ -204,4 +250,5 @@ if __name__ == "__main__":
     names = draw(source, target)
     if not args:
         names.append(draw_leads(ROOT / "cifar10-distillation" / "results_test.json", target))
+        names.append(draw_speech(ROOT / "stt-distillation" / "results_dev.json", target))
     print("wrote", ", ".join(names))

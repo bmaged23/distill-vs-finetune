@@ -11,6 +11,9 @@ FILES = ["config.json", "cifar_plan.py", "cifar_common.py", "cifar_train.py", "c
 NOTEBOOK = "cifar10_distillation.ipynb"
 MIXED_NOTEBOOK = "cifar10_mixed.ipynb"
 TEST_NOTEBOOK = "cifar10_test.ipynb"
+HYBRID_NOTEBOOK = "cifar10_hybrid.ipynb"
+HYBRID_FILES = ["config_hybrid.json", "cifar_plan.py", "cifar_common.py", "cifar_train.py", "cifar_run.py",
+                "cifar_hybrid.py"]  # fmt: skip
 TEST_FILES = ["config.json", "cifar_plan.py", "cifar_common.py", "cifar_evaluate.py"]
 
 
@@ -98,6 +101,45 @@ print(shutil.make_archive("/kaggle/working/cifar10_test_results", "zip", "/kaggl
 """
 
 
+HYBRID_INTRO = """# CIFAR-10: hybrid fine-tuning and distillation (70/30)
+
+`total = 0.7 * SFT + 0.3 * KD` on every training picture, with mixed images, one training. Compared with the
+fine-tuned and distilled students of the mixed-image run. Built from `cifar10-distillation/`; do not edit here.
+
+Settings: **GPU T4 x2**, **Internet on**, no keys. **Add input:** the output of the mixed-image notebook
+(it holds `cifar_mixed`). Use **Save Version, Save & Run All** (about 20 minutes).
+"""
+
+HYBRID_RUN = """import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+found = [p.parent for p in Path("/kaggle/input").rglob("cifar_mixed/teacher_outputs.pt")]
+assert len(found) == 1, f"add the output of the mixed-image notebook as input (found {len(found)})"
+OUT = Path("/kaggle/working/cifar_hybrid")
+command = [
+    sys.executable,
+    "-u",
+    "/tmp/experiment/cifar_hybrid.py",
+    "--data",
+    "/tmp/cifar-data",
+    "--mixed",
+    str(found[0]),
+    "--out",
+    str(OUT),
+]
+try:
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in process.stdout:
+        print(line, end="", flush=True)
+    assert process.wait() == 0, "the run stopped: read the lines above"
+finally:
+    if OUT.exists():
+        print(shutil.make_archive("/kaggle/working/cifar10_hybrid_results", "zip", "/kaggle/working", "cifar_hybrid"))
+"""
+
+
 def cell(kind, source):
     base = {"cell_type": kind, "metadata": {}, "source": source.rstrip("\n").splitlines(keepends=True)}
     return {**base, "execution_count": None, "outputs": []} if kind == "code" else base
@@ -153,7 +195,29 @@ def build(mixed=False, test=False):
     return json.dumps({"cells": cells, "metadata": metadata, "nbformat": 4, "nbformat_minor": 4}, indent=1) + "\n"
 
 
+def build_hybrid():
+    cells = [
+        cell("markdown", HYBRID_INTRO),
+        cell("code", "!nvidia-smi --query-gpu=name,memory.total --format=csv\n"),
+        cell("code", 'from pathlib import Path\n\nPath("/tmp/experiment").mkdir(parents=True, exist_ok=True)\n'),
+    ]
+    cells += [
+        cell("code", f"%%writefile /tmp/experiment/{name}\n" + (HERE / name).read_text(encoding="utf-8"))
+        for name in HYBRID_FILES
+    ]
+    cells += [
+        cell("code", HYBRID_RUN),
+        cell("markdown", "Download **`cifar10_hybrid_results.zip`** from the output.\n"),
+    ]
+    metadata = {
+        "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+        "language_info": {"name": "python"},
+    }
+    return json.dumps({"cells": cells, "metadata": metadata, "nbformat": 4, "nbformat_minor": 4}, indent=1) + "\n"
+
+
 if __name__ == "__main__":
     for name, options in ((NOTEBOOK, {}), (MIXED_NOTEBOOK, {"mixed": True}), (TEST_NOTEBOOK, {"test": True})):
         (HERE / name).write_text(build(**options), encoding="utf-8")
         print("wrote", HERE / name)
+    (HERE / HYBRID_NOTEBOOK).write_text(build_hybrid(), encoding="utf-8")

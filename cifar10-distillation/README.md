@@ -120,6 +120,24 @@ Teacher 98.98% (reused). One training per method (`results_mixed_dev.json`).
 10,000 test images. It needs the outputs of both training notebooks as inputs.
 Each model must first reproduce its dev accuracy.
 
+## Hybrid fine-tuning and distillation (`cifar10_hybrid.ipynb`)
+
+One more student with mixed images and **both losses on every picture**:
+`total = 0.7 * SFT (human labels) + 0.3 * KD (teacher probabilities, times T^2)`.
+It reuses the mixed run's teacher outputs and compares with that run's students.
+
+| Student (mixed images) | Dev accuracy | Test accuracy | H-70's test lead in points (95% interval) |
+|---|---|---|---|
+| **H-70: 70% SFT + 30% KD** | **94.58%** | **93.51%** | - |
+| B: fine-tuning | 93.62% | 92.61% | +0.90 (+0.56 to +1.24) |
+| C-hard | 94.24% | 93.45% | +0.06 (-0.27 to +0.39) |
+| C-soft | 93.96% | 93.26% | +0.25 (-0.05 to +0.56) |
+| C-combined | 94.20% | 93.31% | +0.20 (-0.10 to +0.49) |
+
+H-70 clearly beat fine-tuning on test. Its leads over the distilled students are
+small and their intervals include zero. One training per model; the weighting was
+tested once, after the other test results were known, and was not tuned on them.
+
 ## Quality gates
 
 1. The teacher must reach **97%** on dev.
